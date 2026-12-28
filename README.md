@@ -2,14 +2,14 @@
 
 Desktop application for a local VFW post. Records stay on this computer in a SQLite database. Several officers can each have a login; every account has the same permissions.
 
-Windows uses the original WPF app. Linux and Mac use a separate desktop build with the same screens and records.
+Windows uses the original WPF app. Linux and Mac use a separate desktop build with the same screens, records, and HTTPS web UI.
 
 ## Download
 
 Get the latest files from the [GitHub releases](https://github.com/dievus/VFWMembershipManager/releases) page:
 
 - **Windows:** `MembershipManager.exe`
-- **Ubuntu or Debian:** `vfw-membership-manager_1.2.0_amd64.deb`
+- **Ubuntu or Debian:** `vfw-membership-manager_1.3.0_amd64.deb`
 - **Apple Silicon Mac:** `VFW-Membership-Manager-osx-arm64.zip`
 - **Intel Mac:** `VFW-Membership-Manager-osx-x64.zip`
 
@@ -22,7 +22,7 @@ Download `MembershipManager.exe` and run it. If Windows SmartScreen asks, choose
 ### Ubuntu or Debian
 
 ```bash
-sudo apt install ./vfw-membership-manager_1.2.0_amd64.deb
+sudo apt install ./vfw-membership-manager_1.3.0_amd64.deb
 ```
 
 The app then appears as VFW Membership Manager. The Linux desktop needs the usual X11 libraries, including `libx11-6`, `libice6`, `libsm6`, and `libfontconfig1`.
@@ -32,6 +32,38 @@ The app then appears as VFW Membership Manager. The Linux desktop needs the usua
 Unzip the matching file for Apple Silicon or Intel, then copy the `.app` to Applications. These builds are unsigned. The first time, right-click the app and choose Open. If macOS blocks the binary, run `chmod +x` on `Contents/MacOS/MembershipManager` inside the app.
 
 On first launch of a new install, create the first officer account. Then open Settings and enter the post name and dues amounts.
+
+## Web UI
+
+The Windows, Linux, and Mac apps can serve the same membership screens in a browser over HTTPS. The server stays off until an officer turns it on.
+
+Once the web UI or API is enabled, the server starts as soon as the desktop app starts. It does not wait for a desktop sign-in. Browser users still sign in with an officer account.
+
+1. Open the desktop app.
+2. Go to **Settings → Network**.
+3. Check **Enable web UI**, and **Enable API** if another program should call `/api`.
+4. Choose **This computer only (localhost)** or **Local network**.
+5. Leave the port at `5080` unless that port is already in use.
+6. Choose **Save network settings**.
+
+Then open the address shown in Settings:
+
+- Localhost: `https://127.0.0.1:5080`
+- Local network: the computer’s LAN addresses listed in Settings, such as `https://192.168.1.20:5080`
+
+The app creates a local HTTPS certificate the first time the server starts. The public certificate is stored beside the database:
+
+- Windows: `%LocalAppData%\VfwMembershipManager\web-https.cer`
+- Linux: `~/.local/share/VfwMembershipManager/web-https.cer`
+- Mac: `~/Library/Application Support/VfwMembershipManager/web-https.cer`
+
+This computer tries to trust that certificate for the signed-in user. Other computers on the network may show a certificate warning until they trust the `.cer` file.
+
+Sign in with the same officer username and password used in the desktop app. The first officer account is still created only in the desktop app. The browser pages adjust for desktop, tablet, and phone screens. On a smaller screen, use **Menu** to open the navigation. Click a member row to select it, then use **Edit**, or double-click the row to open the record.
+
+If both the web UI and API are off, the app does not listen. If only the API is on, `/api` works and the browser pages stay unavailable. If the web UI is on, the pages and the API they need are available.
+
+HTTP is not served. Open the `https://` address. The firewall may ask to allow the app the first time local network access is enabled.
 
 ## Membership types
 
@@ -59,13 +91,15 @@ Windows:
 dotnet run --project src/MembershipManager/MembershipManager.csproj
 ```
 
+After the app starts, enable the browser UI from **Settings → Network** if you want to use it. The web server starts with the app and does not wait for desktop sign-in.
+
 Linux or Mac:
 
 ```bash
 dotnet run --project src/MembershipManager.Desktop/MembershipManager.Desktop.csproj
 ```
 
-On first launch, create the first officer account. Then open Settings and enter the post name and dues amounts.
+On first launch, create the first officer account. Then open Settings and enter the post name and dues amounts. The Linux and Mac apps use the same **Settings → Network** controls and HTTPS web UI as Windows.
 
 ## Publish from source
 
@@ -78,7 +112,7 @@ powershell -ExecutionPolicy Bypass -File scripts/publish.ps1
 That writes:
 
 - `publish\MembershipManager.exe` and `publish\win-x64\` for Windows
-- `publish\linux-x64\` and `publish\vfw-membership-manager_1.2.0_amd64.deb` for Ubuntu/Debian
+- `publish\linux-x64\` and `publish\vfw-membership-manager_1.3.0_amd64.deb` for Ubuntu/Debian
 - `publish\VFW Membership Manager-osx-arm64.app` for Apple Silicon Macs
 - `publish\VFW Membership Manager-osx-x64.app` for Intel Macs
 
@@ -97,7 +131,7 @@ Run `publish\MembershipManager.exe` on the post computer.
 Install the `.deb`:
 
 ```bash
-sudo apt install ./vfw-membership-manager_1.2.0_amd64.deb
+sudo apt install ./vfw-membership-manager_1.3.0_amd64.deb
 ```
 
 Or run `publish/linux-x64/MembershipManager`. Keep that whole folder together; the app needs the runtime files beside the binary. The Linux desktop needs the usual X11 libraries, including `libx11-6`, `libice6`, `libsm6`, and `libfontconfig1`.

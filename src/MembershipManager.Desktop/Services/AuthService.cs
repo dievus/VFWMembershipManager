@@ -49,6 +49,12 @@ public sealed class AuthService
         return user;
     }
 
+    public UserAccount? GetById(int id)
+    {
+        using var db = new MembershipDbContext(_databasePath);
+        return db.Users.AsNoTracking().FirstOrDefault(u => u.Id == id);
+    }
+
     public UserAccount? Login(string username, string password)
     {
         using var db = new MembershipDbContext(_databasePath);

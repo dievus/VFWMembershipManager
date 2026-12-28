@@ -6,6 +6,8 @@ namespace MembershipManager;
 
 public partial class App : Application
 {
+    private AppServices? _services;
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -16,17 +18,24 @@ public partial class App : Application
         };
 
         DatabaseInitializer.Initialize(DatabasePaths.DatabaseFile);
-        var services = new AppServices(DatabasePaths.DatabaseFile);
-        if (!ShowLogin(services))
+        _services = new AppServices(DatabasePaths.DatabaseFile);
+        _services.Web.ApplySoon();
+        if (!ShowLogin(_services))
         {
             Shutdown();
             return;
         }
 
-        var main = new MainWindow(services);
+        var main = new MainWindow(_services);
         MainWindow = main;
         main.Closed += (_, _) => Shutdown();
         main.Show();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _services?.Web.Stop();
+        base.OnExit(e);
     }
 
     public static bool ShowLogin(AppServices services)

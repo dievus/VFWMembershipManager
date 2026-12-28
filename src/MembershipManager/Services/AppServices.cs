@@ -1,4 +1,5 @@
 using MembershipManager.Data;
+using MembershipManager.Web;
 
 namespace MembershipManager.Services;
 
@@ -15,6 +16,7 @@ public sealed class AppServices
         Reports = new ReportService(databasePath);
         ImportExport = new ImportExportService(databasePath);
         Backup = new BackupService(databasePath);
+        Web = new WebServerHost(this);
     }
 
     public string DatabasePath { get; }
@@ -26,6 +28,7 @@ public sealed class AppServices
     public ReportService Reports { get; }
     public ImportExportService ImportExport { get; }
     public BackupService Backup { get; }
+    public WebServerHost Web { get; }
     public UserAccount? CurrentUser { get; set; }
 
     public MembershipDbContext CreateContext() => new(DatabasePath);

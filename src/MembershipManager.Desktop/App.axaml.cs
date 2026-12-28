@@ -38,6 +38,8 @@ public partial class App : Application
         {
             DatabaseInitializer.Initialize(DatabasePaths.DatabaseFile);
             var services = new AppServices(DatabasePaths.DatabaseFile);
+            desktop.Exit += (_, _) => services.Web.Stop();
+            services.Web.ApplySoon();
             if (!await ShowLoginAsync(desktop, services))
             {
                 desktop.Shutdown();

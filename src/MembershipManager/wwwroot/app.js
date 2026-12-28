@@ -1,0 +1,755 @@
+const state = {
+  officer: null,
+  page: "dashboard",
+  lookups: null,
+  members: [],
+  selectedMemberId: null,
+  reportKey: "roster",
+  sort: { key: null, dir: 1 },
+  navOpen: false
+};
+
+const app = document.getElementById("app");
+
+async function api(path, options = {}) {
+  const response = await fetch(path, {
+    credentials: "include",
+    ...options,
+    headers: options.body instanceof FormData ? options.headers : { "Content-Type": "application/json", ...(options.headers || {}) }
+  });
+  if (response.status === 401) {
+    state.officer = null;
+    render();
+    throw new Error("Sign in to continue.");
+  }
+  const type = response.headers.get("content-type") || "";
+  if (type.includes("application/json")) {
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "The request failed.");
+    return data;
+  }
+  if (!response.ok) throw new Error("The request failed.");
+  return response;
+}
+
+function money(value) {
+  return Number(value || 0).toLocaleString(undefined, { style: "currency", currency: "USD" });
+}
+
+function dateLabel(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value).slice(0, 10);
+  return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+}
+
+function isoDate(value) {
+  if (!value) return "";
+  return String(value).slice(0, 10);
+}
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[ch]));
+}
+
+async function boot() {
+  try {
+    state.officer = await api("/api/auth/me");
+    state.lookups = await api("/api/lookups");
+  } catch {
+    state.officer = null;
+  }
+  render();
+}
+
+function render() {
+  if (!state.officer) {
+    renderLogin();
+    return;
+  }
+  app.innerHTML = `
+    <div class="shell${state.navOpen ? " nav-open" : ""}">
+      <header class="topbar">
+        <button type="button" class="menu-btn" id="menuBtn" aria-label="Open menu">Menu</button>
+        <div>
+          <div class="brand">VFW POST</div>
+          <div class="topbar-post">${escapeHtml(state.officer.postName)}</div>
+        </div>
+      </header>
+      <aside class="nav" id="nav">
+        <div class="nav-head">
+          <div class="brand">VFW POST</div>
+          <div class="post">${escapeHtml(state.officer.postName)}</div>
+          <div class="officer">${escapeHtml(state.officer.displayName)}</div>
+        </div>
+        ${navButton("dashboard", "Dashboard")}
+        ${navButton("members", "Members")}
+        ${navButton("reports", "Reports")}
+        ${navButton("import", "Import / Export")}
+        ${navButton("settings", "Settings")}
+        <div class="spacer"></div>
+        <button id="signOut">Sign out</button>
+      </aside>
+      <button type="button" class="nav-backdrop" id="navBackdrop" aria-label="Close menu"></button>
+      <main class="main" id="page"></main>
+    </div>`;
+  document.getElementById("signOut").onclick = signOut;
+  document.getElementById("menuBtn").onclick = () => setNavOpen(true);
+  document.getElementById("navBackdrop").onclick = () => setNavOpen(false);
+  document.querySelectorAll("[data-page]").forEach(button => {
+    button.onclick = () => { state.page = button.dataset.page; state.navOpen = false; render(); };
+  });
+  const page = document.getElementById("page");
+  if (state.page === "dashboard") renderDashboard(page);
+  if (state.page === "members") renderMembers(page);
+  if (state.page === "reports") renderReports(page);
+  if (state.page === "import") renderImport(page);
+  if (state.page === "settings") renderSettings(page);
+}
+
+function navButton(id, label) {
+  return `<button data-page="${id}" class="${state.page === id ? "active" : ""}">${label}</button>`;
+}
+
+function setNavOpen(open) {
+  state.navOpen = open;
+  document.querySelector(".shell")?.classList.toggle("nav-open", open);
+}
+
+function renderLogin() {
+  app.innerHTML = `
+    <div class="login-wrap">
+      <form class="login-card" id="loginForm">
+        <div class="brand">VFW POST</div>
+        <h1>Membership Manager</h1>
+        <p class="subtitle">Sign in with an officer account from the desktop app.</p>
+        <label>Username</label>
+        <input name="username" autocomplete="username" required />
+        <label>Password</label>
+        <input name="password" type="password" autocomplete="current-password" required />
+        <p class="error" id="loginError"></p>
+        <button class="primary" type="submit">Sign in</button>
+      </form>
+    </div>`;
+  document.getElementById("loginForm").onsubmit = async event => {
+    event.preventDefault();
+    const form = new FormData(event.target);
+    try {
+      state.officer = await api("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ username: form.get("username"), password: form.get("password") })
+      });
+      state.lookups = await api("/api/lookups");
+      render();
+    } catch (error) {
+      document.getElementById("loginError").textContent = error.message;
+    }
+  };
+}
+
+async function signOut() {
+  await api("/api/auth/logout", { method: "POST", body: "{}" });
+  state.officer = null;
+  render();
+}
+
+async function renderDashboard(page) {
+  page.innerHTML = `<p class="muted">Loading dashboard...</p>`;
+  const data = await api("/api/dashboard");
+  page.innerHTML = `
+    <div class="toolbar">
+      <div>
+        <h1>Dashboard</h1>
+        <p class="subtitle">Membership counts, lapsed members, and upcoming expirations.</p>
+      </div>
+      <button class="secondary" id="refreshDash">Refresh</button>
+    </div>
+    ${data.ratesUnset ? `<div class="card" style="background:#FFF6E4;margin-bottom:12px">Set the annual dues amounts in Settings before recording payments.</div>` : ""}
+    <div class="stats">
+      ${stat("Active", data.activeCount)}
+      ${stat("Lapsed", data.lapsedCount)}
+      ${stat("Unpaid", data.unpaidCount)}
+      ${stat("Expiring in 30 days", data.expiring30Count)}
+      ${stat("Expiring in 60 days", data.expiring60Count)}
+      ${stat("New memberships paid", data.newMembershipCount)}
+      ${stat("This year", money(data.newMembershipRevenueThisYear))}
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <h2>Counts by type</h2>
+      ${table(["Type", "Active", "Lapsed", "Deceased", "Transferred", "Total"], data.byType.map(row => [row.typeName, row.active, row.lapsed, row.deceased, row.transferred, row.total]))}
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>Lapsed members</h2>
+        <div class="dash-list">${memberMiniTable(data.lapsed, "Expired")}</div>
+      </div>
+      <div class="card">
+        <h2>Expiring within 60 days</h2>
+        <div class="dash-list">${memberMiniTable(data.expiring, "Expires")}</div>
+      </div>
+    </div>`;
+  document.getElementById("refreshDash").onclick = () => renderDashboard(page);
+}
+
+function stat(label, value) {
+  return `<div class="card stat"><label>${label}</label><div class="value">${escapeHtml(value)}</div></div>`;
+}
+
+function memberMiniTable(rows, dateHeader) {
+  return table(["First name", "Last name", "Type", dateHeader], (rows || []).map(row => [row.firstName, row.lastName, row.membershipTypeName, row.periodEndLabel]));
+}
+
+async function renderMembers(page) {
+  page.innerHTML = `
+    <h1>Members</h1>
+    <p class="subtitle">Search and maintain the post roster. Social members need an active Post, Auxiliary, or Associate sponsor unless they are grandfathered.</p>
+    <div class="toolbar members-toolbar">
+      <div class="member-filters">
+        <input id="memberSearch" placeholder="Search" />
+        <select id="typeFilter"><option>All types</option>${state.lookups.types.map(t => `<option>${t.label}</option>`).join("")}</select>
+        <select id="statusFilter"><option>All statuses</option>${state.lookups.statuses.map(t => `<option>${t.label}</option>`).join("")}</select>
+        <select id="paidFilter"><option>All dues</option><option>Paid</option><option>Unpaid</option></select>
+      </div>
+      <div class="actions">
+        <button class="primary" id="addMember">Add member</button>
+        <button class="secondary" id="editMember">Edit</button>
+        <button class="secondary" id="payMember">Record payment</button>
+        <button class="danger" id="deleteMember">Delete</button>
+      </div>
+    </div>
+    <div class="table-wrap" id="memberTable"></div>
+    <p class="subtitle" id="memberStatus"></p>`;
+  const reload = async () => {
+    const params = new URLSearchParams({
+      q: document.getElementById("memberSearch").value,
+      type: document.getElementById("typeFilter").value,
+      status: document.getElementById("statusFilter").value,
+      paid: document.getElementById("paidFilter").value
+    });
+    state.members = await api("/api/members?" + params.toString());
+    document.getElementById("memberTable").innerHTML = membersTable(state.members);
+    document.getElementById("memberStatus").textContent = state.members.length
+      ? `${state.members.length} member(s)`
+      : "No members match this search. Add a member from your paper records.";
+    bindMemberRows();
+  };
+  ["memberSearch", "typeFilter", "statusFilter", "paidFilter"].forEach(id => {
+    document.getElementById(id).oninput = reload;
+    document.getElementById(id).onchange = reload;
+  });
+  document.getElementById("addMember").onclick = () => openMemberEditor().catch(error => alert(error.message));
+  document.getElementById("editMember").onclick = () => withSelected(id => openMemberEditor(id).catch(error => alert(error.message)));
+  document.getElementById("payMember").onclick = () => withSelected(id => openPayment(id).catch(error => alert(error.message)));
+  document.getElementById("deleteMember").onclick = deleteSelected;
+  await reload();
+}
+
+function membersTable(rows) {
+  const headers = ["Number", "First name", "Last name", "Type", "Status", "Dues", "Period", "Phone", "Sponsor", "Application"];
+  const body = rows.map(row => `
+    <tr data-id="${row.id}" class="${state.selectedMemberId === row.id ? "selected" : ""}">
+      <td>${escapeHtml(row.localMemberNumber)}</td>
+      <td>${escapeHtml(row.firstName)}</td>
+      <td>${escapeHtml(row.lastName)}</td>
+      <td>${escapeHtml(row.typeName)}</td>
+      <td>${escapeHtml(row.statusName)}</td>
+      <td>${escapeHtml(row.paidLabel)}</td>
+      <td>${escapeHtml(row.periodLabel)}</td>
+      <td>${escapeHtml(row.phone)}</td>
+      <td>${escapeHtml(row.sponsorName)}</td>
+      <td>${escapeHtml(row.applicationLabel)}</td>
+    </tr>`).join("");
+  return `<table><thead><tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+function bindMemberRows() {
+  document.querySelectorAll("#memberTable tbody tr").forEach(row => {
+    row.onclick = () => {
+      state.selectedMemberId = Number(row.dataset.id);
+      bindMemberRows();
+      document.querySelectorAll("#memberTable tbody tr").forEach(item => item.classList.toggle("selected", Number(item.dataset.id) === state.selectedMemberId));
+    };
+    row.ondblclick = () => openMemberEditor(Number(row.dataset.id)).catch(error => alert(error.message));
+  });
+}
+
+function withSelected(action) {
+  if (!state.selectedMemberId) {
+    alert("Select a member first.");
+    return;
+  }
+  action(state.selectedMemberId);
+}
+
+async function deleteSelected() {
+  if (!state.selectedMemberId) {
+    alert("Select a member first.");
+    return;
+  }
+  if (!confirm("Delete this member and their application files?")) return;
+  await api("/api/members/" + state.selectedMemberId, { method: "DELETE" });
+  state.selectedMemberId = null;
+  render();
+}
+
+async function openMemberEditor(id) {
+  const member = id ? await api("/api/members/" + id) : null;
+  const sponsorParams = new URLSearchParams();
+  if (id) sponsorParams.set("excludeId", String(id));
+  if (member?.sponsorId) sponsorParams.set("includeId", String(member.sponsorId));
+  const sponsors = await api("/api/members/sponsors" + (sponsorParams.toString() ? "?" + sponsorParams.toString() : ""));
+  const quote = await api("/api/payments/quote-new?" + new URLSearchParams({ type: member?.type || "VfwPost", date: isoDate(member?.joinDate) || isoDate(new Date()), life: member?.isLifeMember || false }));
+  showModal(`
+    <h1>${id ? "Edit member" : "Add member"}</h1>
+    <p class="subtitle">${escapeHtml(member?.localMemberNumber || "Assigned on save")}</p>
+    <form id="memberForm">
+      <div class="grid-2">
+        <div>
+          ${field("First name", "firstName", member?.firstName)}
+          ${field("Last name", "lastName", member?.lastName)}
+          <label>Membership type</label>
+          <select name="type">${state.lookups.types.map(t => `<option value="${t.value}" ${member?.type === t.value ? "selected" : ""}>${t.label}</option>`).join("")}</select>
+          <label class="check"><input type="checkbox" name="isLifeMember" ${member?.isLifeMember ? "checked" : ""} /> Life member</label>
+          <label>Status</label>
+          <select name="status">${state.lookups.statuses.map(t => `<option value="${t.value}" ${(!member && t.value === "Active") || member?.status === t.value ? "selected" : ""}>${t.label}</option>`).join("")}</select>
+          ${field("Join date", "joinDate", isoDate(member?.joinDate) || isoDate(new Date()), "date")}
+          ${field("Period start", "periodStart", isoDate(member?.periodStart) || isoDate(quote.periodStart), "date")}
+          ${field("Period end", "periodEnd", isoDate(member?.periodEnd) || isoDate(quote.periodEnd), "date")}
+          <p class="muted" id="duesHint">${escapeHtml(quote.summary || "")}</p>
+        </div>
+        <div>
+          ${field("National member number", "nationalMemberNumber", member?.nationalMemberNumber)}
+          ${field("Street address", "streetAddress", member?.streetAddress)}
+          ${field("City", "city", member?.city)}
+          <div class="grid-2">
+            ${field("State", "state", member?.state)}
+            ${field("ZIP", "postalCode", member?.postalCode)}
+          </div>
+          ${field("Phone", "phone", member?.phone)}
+          ${field("Email", "email", member?.email)}
+          ${field("Date of birth", "dateOfBirth", isoDate(member?.dateOfBirth), "date")}
+          ${field("Branch of service", "branchOfService", member?.branchOfService)}
+          <label class="check"><input type="checkbox" name="isGrandfathered" ${member?.isGrandfathered ? "checked" : ""} /> Grandfathered</label>
+          <label>Sponsor</label>
+          <select name="sponsorId"><option value="">None</option>${sponsors.map(s => `<option value="${s.id}" ${member?.sponsorId === s.id ? "selected" : ""}>${escapeHtml(s.label)}</option>`).join("")}</select>
+          <label>Notes</label>
+          <textarea name="notes">${escapeHtml(member?.notes || "")}</textarea>
+        </div>
+      </div>
+      ${id ? applicationBlock(member) : `
+        <div class="card">
+          <label class="check"><input type="checkbox" name="recordOpeningPayment" /> Record dues payment for this period</label>
+          ${field("Amount", "openingAmount", Number(quote.amount || 0).toFixed(2))}
+          <label>Method</label>
+          <select name="openingMethod">${state.lookups.methods.map(m => `<option value="${m.value}">${m.label}</option>`).join("")}</select>
+        </div>`}
+      <p class="error" id="memberError"></p>
+      <div class="actions" style="justify-content:flex-end">
+        <button type="button" class="secondary" id="cancelModal">Cancel</button>
+        <button class="primary" type="submit">Save</button>
+      </div>
+    </form>`);
+  document.getElementById("cancelModal").onclick = closeModal;
+  document.getElementById("memberForm").onsubmit = async event => {
+    event.preventDefault();
+    const form = event.target;
+    const payload = {
+      firstName: form.firstName.value,
+      lastName: form.lastName.value,
+      type: form.type.value,
+      status: form.status.value,
+      joinDate: form.joinDate.value,
+      periodStart: form.periodStart.value,
+      periodEnd: form.periodEnd.value,
+      nationalMemberNumber: form.nationalMemberNumber.value,
+      streetAddress: form.streetAddress.value,
+      city: form.city.value,
+      state: form.state.value,
+      postalCode: form.postalCode.value,
+      phone: form.phone.value,
+      email: form.email.value,
+      dateOfBirth: form.dateOfBirth.value || null,
+      branchOfService: form.branchOfService.value,
+      sponsorId: form.sponsorId.value ? Number(form.sponsorId.value) : null,
+      isLifeMember: form.isLifeMember.checked,
+      isGrandfathered: form.isGrandfathered.checked,
+      notes: form.notes.value,
+      recordOpeningPayment: form.recordOpeningPayment ? form.recordOpeningPayment.checked : false,
+      openingAmount: form.openingAmount ? Number(form.openingAmount.value) : 0,
+      openingMethod: form.openingMethod ? form.openingMethod.value : "Cash"
+    };
+    try {
+      const saved = await api(id ? "/api/members/" + id : "/api/members", {
+        method: id ? "PUT" : "POST",
+        body: JSON.stringify(payload)
+      });
+      closeModal();
+      state.selectedMemberId = saved.id;
+      if (!id) await openMemberEditor(saved.id);
+      else render();
+    } catch (error) {
+      document.getElementById("memberError").textContent = error.message;
+    }
+  };
+  if (id) bindApplications(id);
+}
+
+function applicationBlock(member) {
+  const files = (member.applications || []).map(file => `<div><a href="/api/members/${member.id}/applications/${file.id}" target="_blank">${escapeHtml(file.originalFileName)}</a> <button type="button" class="danger" data-remove="${file.id}">Remove</button></div>`).join("") || "<p class='muted'>No application files yet.</p>";
+  const payments = (member.payments || []).length
+    ? table(["Date", "Amount", "Method", "Period", "Notes"], member.payments.map(p => [dateLabel(p.paymentDate), money(p.amount), p.methodName, `${dateLabel(p.periodStart)} – ${dateLabel(p.periodEnd)}`, p.notes || ""]), "wrap-cells")
+    : `<p class="muted">No payments recorded.</p>`;
+  return `
+    <div class="card" style="margin:12px 0">
+      <h2>Application</h2>
+      <p class="subtitle">Attach a PDF, photo, or scan of the membership application.</p>
+      <div id="applicationList">${files}</div>
+      <input type="file" id="applicationFile" multiple accept=".pdf,.jpg,.jpeg,.png,.gif,.bmp,.tif,.tiff,.webp,.heic,.heif" />
+      <button type="button" class="primary" id="uploadApplication">Attach application</button>
+    </div>
+    <div class="card"><h2>Payment history</h2>${payments}</div>`;
+}
+
+function bindApplications(id) {
+  document.getElementById("uploadApplication").onclick = async () => {
+    const input = document.getElementById("applicationFile");
+    if (!input.files.length) return;
+    const data = new FormData();
+    [...input.files].forEach(file => data.append("files", file));
+    try {
+      await api("/api/members/" + id + "/applications", { method: "POST", body: data });
+      closeModal();
+      openMemberEditor(id);
+    } catch (error) {
+      document.getElementById("memberError").textContent = error.message;
+    }
+  };
+  document.querySelectorAll("[data-remove]").forEach(button => {
+    button.onclick = async () => {
+      await api(`/api/members/${id}/applications/${button.dataset.remove}`, { method: "DELETE" });
+      closeModal();
+      openMemberEditor(id);
+    };
+  });
+}
+
+async function openPayment(id) {
+  const member = await api("/api/members/" + id);
+  const quote = await api(`/api/members/${id}/quote?date=${isoDate(new Date())}`);
+  showModal(`
+    <h1>Record payment</h1>
+    <p class="subtitle">${escapeHtml(member.localMemberNumber)} — ${escapeHtml(member.firstName)} ${escapeHtml(member.lastName)}</p>
+    <form id="paymentForm">
+      ${field("Payment date", "paymentDate", isoDate(new Date()), "date")}
+      ${field("Amount", "amount", Number(quote.amount || 0).toFixed(2))}
+      <p class="muted">${escapeHtml(quote.summary || "")}</p>
+      <label>Method</label>
+      <select name="method">${state.lookups.methods.map(m => `<option value="${m.value}">${m.label}</option>`).join("")}</select>
+      ${field("Period start", "periodStart", isoDate(quote.periodStart), "date")}
+      ${field("Period end", "periodEnd", isoDate(quote.periodEnd), "date")}
+      <label>Notes</label>
+      <textarea name="notes"></textarea>
+      <p class="error" id="paymentError"></p>
+      <div class="actions" style="justify-content:flex-end">
+        <button type="button" class="secondary" id="cancelModal">Cancel</button>
+        <button class="primary" type="submit">Save</button>
+      </div>
+    </form>`);
+  document.getElementById("cancelModal").onclick = closeModal;
+  document.getElementById("paymentForm").onsubmit = async event => {
+    event.preventDefault();
+    const form = event.target;
+    try {
+      await api(`/api/members/${id}/payments`, {
+        method: "POST",
+        body: JSON.stringify({
+          paymentDate: form.paymentDate.value,
+          amount: Number(form.amount.value),
+          method: form.method.value,
+          periodStart: form.periodStart.value,
+          periodEnd: form.periodEnd.value,
+          notes: form.notes.value
+        })
+      });
+      closeModal();
+      render();
+    } catch (error) {
+      document.getElementById("paymentError").textContent = error.message;
+    }
+  };
+}
+
+async function renderReports(page) {
+  page.innerHTML = `
+    <h1>Reports</h1>
+    <p class="subtitle">Print or export the current roster, counts, unpaid dues, and memberships that expire soon.</p>
+    <div class="toolbar">
+      <select id="reportKey">${state.lookups.reports.map(r => `<option value="${r.value}" ${state.reportKey === r.value ? "selected" : ""}>${r.label}</option>`).join("")}</select>
+      <div class="actions">
+        <button class="primary" id="printReport">Print</button>
+        <button class="secondary" id="exportCsv">Export CSV</button>
+        <button class="secondary" id="exportExcel">Export Excel</button>
+      </div>
+    </div>
+    <h2 id="reportTitle"></h2>
+    <div class="table-wrap" id="reportTable"></div>`;
+  const load = async () => {
+    state.reportKey = document.getElementById("reportKey").value;
+    const report = await api("/api/reports/" + state.reportKey);
+    document.getElementById("reportTitle").textContent = report.title;
+    document.getElementById("reportTable").innerHTML = table(report.columns, report.rows);
+  };
+  document.getElementById("reportKey").onchange = load;
+  document.getElementById("printReport").onclick = () => window.print();
+  document.getElementById("exportCsv").onclick = () => download(`/api/reports/${state.reportKey}/export?format=csv`);
+  document.getElementById("exportExcel").onclick = () => download(`/api/reports/${state.reportKey}/export?format=xlsx`);
+  await load();
+}
+
+function renderImport(page) {
+  page.innerHTML = `
+    <h1>Import / Export</h1>
+    <p class="subtitle">Move roster and payment files in or out, and keep a backup of the local database and application scans.</p>
+    <div class="card" style="margin-bottom:12px">
+      <h2>Members</h2>
+      <div class="actions">
+        <button class="secondary" data-download="/api/export/members?format=csv">Export CSV</button>
+        <button class="secondary" data-download="/api/export/members?format=xlsx">Export Excel</button>
+        <button class="primary" id="importMembers">Import CSV or Excel</button>
+        <button class="secondary" data-download="/api/export/member-template?format=csv">CSV template</button>
+        <button class="secondary" data-download="/api/export/member-template?format=xlsx">Excel template</button>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <h2>Payments</h2>
+      <div class="actions">
+        <button class="secondary" data-download="/api/export/payments?format=csv">Export CSV</button>
+        <button class="secondary" data-download="/api/export/payments?format=xlsx">Export Excel</button>
+        <button class="primary" id="importPayments">Import CSV or Excel</button>
+        <button class="secondary" data-download="/api/export/payment-template?format=csv">CSV template</button>
+        <button class="secondary" data-download="/api/export/payment-template?format=xlsx">Excel template</button>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <h2>Database and application backup</h2>
+      <div class="actions">
+        <button class="primary" data-download="/api/backup">Back up database</button>
+        <button class="danger" id="restoreBackup">Restore backup</button>
+      </div>
+    </div>
+    <p id="importStatus"></p>
+    <input type="file" id="hiddenFile" class="hidden" />`;
+  page.querySelectorAll("[data-download]").forEach(button => button.onclick = () => download(button.dataset.download));
+  document.getElementById("importMembers").onclick = () => pickFile(file => uploadImport("/api/import/members", file));
+  document.getElementById("importPayments").onclick = () => pickFile(file => uploadImport("/api/import/payments", file));
+  document.getElementById("restoreBackup").onclick = () => {
+    if (!confirm("Restore replaces the current database and application scans. Continue?")) return;
+    pickFile(async file => {
+      const data = new FormData();
+      data.append("file", file);
+      const result = await api("/api/restore", { method: "POST", body: data });
+      document.getElementById("importStatus").textContent = result.message;
+    });
+  };
+}
+
+async function uploadImport(path, file) {
+  const data = new FormData();
+  data.append("file", file);
+  const result = await api(path, { method: "POST", body: data });
+  document.getElementById("importStatus").textContent = result.summary + (result.errors?.length ? "\n" + result.errors.join("\n") : "");
+}
+
+function pickFile(handler) {
+  const input = document.getElementById("hiddenFile");
+  input.value = "";
+  input.onchange = () => { if (input.files[0]) handler(input.files[0]); };
+  input.click();
+}
+
+async function renderSettings(page) {
+  const settings = await api("/api/settings");
+  const officers = await api("/api/officers");
+  page.innerHTML = `
+    <h1>Settings</h1>
+    <p class="subtitle">Set the post name, annual dues, proration rules, network access, and officer accounts.</p>
+    <form class="card" id="settingsForm" style="margin-bottom:12px">
+      <h2>Post and dues</h2>
+      ${field("Post name", "postName", settings.postName)}
+      <div class="grid-4">
+        ${field("VFW Post annual dues", "postRate", settings.postRate)}
+        ${field("Auxiliary annual dues", "auxiliaryRate", settings.auxiliaryRate)}
+        ${field("Associate annual dues", "associateRate", settings.associateRate)}
+        ${field("Social annual dues", "socialRate", settings.socialRate)}
+      </div>
+      <h2>Proration</h2>
+      <label class="check"><input type="checkbox" name="prorationEnabled" ${settings.prorationEnabled ? "checked" : ""} /> Enable proration for payments after the cutoff date</label>
+      <div class="grid-4">
+        ${field("Cutoff month", "cutoffMonth", settings.cutoffMonth, "number")}
+        ${field("Cutoff day", "cutoffDay", settings.cutoffDay, "number")}
+        <div>
+          <label>Charge after the cutoff</label>
+          <select name="chargeMode">
+            <option value="Half" ${settings.chargeMode === "Half" ? "selected" : ""}>Half of the annual dues</option>
+            <option value="Percent" ${settings.chargeMode === "Percent" ? "selected" : ""}>Percent of the annual dues</option>
+            <option value="FixedAmount" ${settings.chargeMode === "FixedAmount" ? "selected" : ""}>Fixed amount</option>
+          </select>
+        </div>
+        ${field("Percent of annual dues", "prorationPercent", settings.prorationPercent)}
+        ${field("Fixed amount", "prorationFixedAmount", settings.prorationFixedAmount)}
+      </div>
+      <div class="row">
+        ${["VfwPost", "VfwAuxiliary", "Associate", "Social"].map(type => `<label class="check"><input type="checkbox" name="prorationTypes" value="${type}" ${settings.prorationTypes.includes(type) ? "checked" : ""} /> ${type}</label>`).join("")}
+      </div>
+      <button class="primary" type="submit">Save post, dues, and proration</button>
+    </form>
+    <form class="card" id="networkForm" style="margin-bottom:12px">
+      <h2>Network</h2>
+      <label class="check"><input type="checkbox" name="webUiEnabled" ${settings.webUiEnabled ? "checked" : ""} /> Enable web UI</label>
+      <label class="check"><input type="checkbox" name="apiEnabled" ${settings.apiEnabled ? "checked" : ""} /> Enable API</label>
+      <label>Access</label>
+      <select name="accessMode">
+        <option value="localhost" ${settings.accessMode === "localhost" ? "selected" : ""}>This computer only (localhost)</option>
+        <option value="network" ${settings.accessMode === "network" ? "selected" : ""}>Local network</option>
+      </select>
+      ${field("Port", "port", settings.port, "number")}
+      <p>${escapeHtml(settings.serverStatus)}</p>
+      <p class="muted">${(settings.accessUrls || []).map(escapeHtml).join("<br>")}</p>
+      <p class="muted">Use the https:// addresses. Other computers may need to trust the local certificate, and the firewall may ask to allow this app the first time.</p>
+      <button class="primary" type="submit">Save network settings</button>
+    </form>
+    <div class="card" style="margin-bottom:12px">
+      <h2>Officer accounts</h2>
+      ${table(["Name", "Username"], officers.map(o => [o.displayName, o.username]))}
+      <form id="officerForm" class="grid-4" style="margin-top:12px">
+        ${field("Name", "displayName", "")}
+        ${field("Username", "username", "")}
+        ${field("Password", "password", "", "password")}
+        <div><label>&nbsp;</label><button class="primary" type="submit">Add officer</button></div>
+      </form>
+    </div>
+    <form class="card" id="passwordForm">
+      <h2>Change your password</h2>
+      ${field("Current password", "currentPassword", "", "password")}
+      ${field("New password", "newPassword", "", "password")}
+      <button class="secondary" type="submit">Update password</button>
+    </form>
+    <p class="error" id="settingsError"></p>
+    <p class="ok" id="settingsStatus"></p>`;
+  document.getElementById("settingsForm").onsubmit = async event => {
+    event.preventDefault();
+    const form = event.target;
+    try {
+      await api("/api/settings", {
+        method: "PUT",
+        body: JSON.stringify({
+          postName: form.postName.value,
+          postRate: Number(form.postRate.value),
+          auxiliaryRate: Number(form.auxiliaryRate.value),
+          associateRate: Number(form.associateRate.value),
+          socialRate: Number(form.socialRate.value),
+          prorationEnabled: form.prorationEnabled.checked,
+          cutoffMonth: Number(form.cutoffMonth.value),
+          cutoffDay: Number(form.cutoffDay.value),
+          chargeMode: form.chargeMode.value,
+          prorationPercent: Number(form.prorationPercent.value),
+          prorationFixedAmount: Number(form.prorationFixedAmount.value),
+          prorationTypes: [...form.querySelectorAll("input[name=prorationTypes]:checked")].map(input => input.value)
+        })
+      });
+      state.officer.postName = form.postName.value;
+      document.getElementById("settingsStatus").textContent = "Post name, dues amounts, and proration saved.";
+    } catch (error) {
+      document.getElementById("settingsError").textContent = error.message;
+    }
+  };
+  document.getElementById("networkForm").onsubmit = async event => {
+    event.preventDefault();
+    const form = event.target;
+    try {
+      await api("/api/settings/network", {
+        method: "PUT",
+        body: JSON.stringify({
+          webUiEnabled: form.webUiEnabled.checked,
+          apiEnabled: form.apiEnabled.checked,
+          accessMode: form.accessMode.value,
+          port: Number(form.port.value)
+        })
+      });
+      document.getElementById("settingsStatus").textContent = "Network settings saved. Reloading...";
+      setTimeout(() => location.reload(), 800);
+    } catch (error) {
+      document.getElementById("settingsError").textContent = error.message;
+    }
+  };
+  document.getElementById("officerForm").onsubmit = async event => {
+    event.preventDefault();
+    const form = event.target;
+    try {
+      await api("/api/officers", {
+        method: "POST",
+        body: JSON.stringify({ displayName: form.displayName.value, username: form.username.value, password: form.password.value })
+      });
+      renderSettings(page);
+    } catch (error) {
+      document.getElementById("settingsError").textContent = error.message;
+    }
+  };
+  document.getElementById("passwordForm").onsubmit = async event => {
+    event.preventDefault();
+    const form = event.target;
+    try {
+      await api("/api/auth/password", {
+        method: "POST",
+        body: JSON.stringify({ currentPassword: form.currentPassword.value, newPassword: form.newPassword.value })
+      });
+      document.getElementById("settingsStatus").textContent = "Password updated.";
+    } catch (error) {
+      document.getElementById("settingsError").textContent = error.message;
+    }
+  };
+}
+
+function field(label, name, value, type = "text") {
+  return `<div><label>${label}</label><input name="${name}" type="${type}" value="${escapeHtml(value ?? "")}" /></div>`;
+}
+
+function table(headers, rows, extraClass = "") {
+  return `<div class="table-wrap ${extraClass}"><table><thead><tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>${
+    (rows || []).map(row => `<tr>${row.map(cell => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`).join("")
+  }</tbody></table></div>`;
+}
+
+function showModal(html) {
+  closeModal();
+  const backdrop = document.createElement("div");
+  backdrop.className = "modal-backdrop";
+  backdrop.id = "modal";
+  backdrop.innerHTML = `<div class="modal">${html}</div>`;
+  document.body.appendChild(backdrop);
+}
+
+function closeModal() {
+  document.getElementById("modal")?.remove();
+}
+
+async function download(path) {
+  const response = await fetch(path, { credentials: "include" });
+  if (!response.ok) {
+    alert("The download failed.");
+    return;
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  const disposition = response.headers.get("content-disposition") || "";
+  const match = disposition.match(/filename="?([^"]+)"?/);
+  link.href = url;
+  link.download = match ? match[1] : "download";
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+boot();

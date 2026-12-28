@@ -115,4 +115,57 @@ public sealed class SettingsService
 
         db.SaveChanges();
     }
+
+    public NetworkSettings GetNetwork()
+    {
+        using var db = new MembershipDbContext(_databasePath);
+        var values = db.AppSettings.AsNoTracking()
+            .Where(s => s.Key == NetworkSettings.WebUiEnabledKey
+                || s.Key == NetworkSettings.ApiEnabledKey
+                || s.Key == NetworkSettings.AccessModeKey
+                || s.Key == NetworkSettings.PortKey)
+            .ToDictionary(s => s.Key, s => s.Value);
+
+        var port = NetworkSettings.DefaultPort;
+        if (values.TryGetValue(NetworkSettings.PortKey, out var portRaw) && int.TryParse(portRaw, out var parsedPort))
+        {
+            port = parsedPort;
+        }
+
+        return new NetworkSettings
+        {
+            WebUiEnabled = ReadBool(values, NetworkSettings.WebUiEnabledKey),
+            ApiEnabled = ReadBool(values, NetworkSettings.ApiEnabledKey),
+            LocalNetwork = values.TryGetValue(NetworkSettings.AccessModeKey, out var mode)
+                && string.Equals(mode, NetworkSettings.NetworkMode, StringComparison.OrdinalIgnoreCase),
+            Port = port is >= 1 and <= 65535 ? port : NetworkSettings.DefaultPort
+        };
+    }
+
+    public void SetNetwork(NetworkSettings settings)
+    {
+        settings.Validate();
+        using var db = new MembershipDbContext(_databasePath);
+        Upsert(db, NetworkSettings.WebUiEnabledKey, settings.WebUiEnabled ? "true" : "false");
+        Upsert(db, NetworkSettings.ApiEnabledKey, settings.ApiEnabled ? "true" : "false");
+        Upsert(db, NetworkSettings.AccessModeKey, settings.AccessMode);
+        Upsert(db, NetworkSettings.PortKey, settings.Port.ToString());
+        db.SaveChanges();
+    }
+
+    private static bool ReadBool(IReadOnlyDictionary<string, string> values, string key) =>
+        values.TryGetValue(key, out var raw) && bool.TryParse(raw, out var parsed) && parsed;
+
+    private static void Upsert(MembershipDbContext db, string key, string value)
+    {
+        var setting = db.AppSettings.FirstOrDefault(s => s.Key == key);
+        if (setting is null)
+        {
+            db.AppSettings.Add(new AppSetting { Key = key, Value = value });
+        }
+        else
+        {
+            setting.Value = value;
+        }
+    }
 }

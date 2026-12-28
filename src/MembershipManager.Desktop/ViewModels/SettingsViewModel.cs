@@ -26,11 +26,18 @@ public partial class SettingsViewModel : ObservableObject
         ];
         SelectedCutoffMonth = MonthOptions[5];
         SelectedChargeMode = ChargeModeOptions[0];
+        AccessModeOptions =
+        [
+            new OptionItem<string>(NetworkSettings.LocalhostMode, "This computer only (localhost)"),
+            new OptionItem<string>(NetworkSettings.NetworkMode, "Local network")
+        ];
+        SelectedAccessMode = AccessModeOptions[0];
         Load();
     }
 
     public IReadOnlyList<OptionItem<int>> MonthOptions { get; }
     public IReadOnlyList<OptionItem<ProrationChargeMode>> ChargeModeOptions { get; }
+    public IReadOnlyList<OptionItem<string>> AccessModeOptions { get; }
 
     [ObservableProperty] private string postName = string.Empty;
     [ObservableProperty] private string postRate = "0.00";
@@ -56,6 +63,12 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string changedPassword = string.Empty;
     [ObservableProperty] private string statusMessage = string.Empty;
     [ObservableProperty] private string errorMessage = string.Empty;
+    [ObservableProperty] private bool webUiEnabled;
+    [ObservableProperty] private bool apiEnabled;
+    [ObservableProperty] private OptionItem<string> selectedAccessMode = null!;
+    [ObservableProperty] private string webPort = NetworkSettings.DefaultPort.ToString();
+    [ObservableProperty] private string webStatus = "The web server is off.";
+    [ObservableProperty] private string webUrls = string.Empty;
 
     [RelayCommand]
     private void Load()
@@ -78,6 +91,12 @@ public partial class SettingsViewModel : ObservableObject
         ProrateAssociate = proration.Types.Contains(MembershipType.Associate);
         ProrateSocial = proration.Types.Contains(MembershipType.Social);
         Officers = new ObservableCollection<UserAccount>(_services.Auth.ListUsers());
+        var network = _services.Settings.GetNetwork();
+        WebUiEnabled = network.WebUiEnabled;
+        ApiEnabled = network.ApiEnabled;
+        SelectedAccessMode = AccessModeOptions.FirstOrDefault(m => m.Value == network.AccessMode) ?? AccessModeOptions[0];
+        WebPort = network.Port.ToString();
+        RefreshWebStatus();
     }
 
     [RelayCommand]
@@ -100,6 +119,45 @@ public partial class SettingsViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            ErrorMessage = ex.Message;
+        }
+    }
+
+    [RelayCommand]
+    private async Task SaveNetworkAsync()
+    {
+        ErrorMessage = string.Empty;
+        StatusMessage = "Saving network settings...";
+        try
+        {
+            if (!int.TryParse(WebPort, out var port))
+            {
+                throw new InvalidOperationException("Enter a valid port.");
+            }
+
+            var settings = new NetworkSettings
+            {
+                WebUiEnabled = WebUiEnabled,
+                ApiEnabled = ApiEnabled,
+                LocalNetwork = SelectedAccessMode.Value == NetworkSettings.NetworkMode,
+                Port = port
+            };
+            await Task.Run(() =>
+            {
+                _services.Settings.SetNetwork(settings);
+                _services.Web.Apply();
+            });
+            RefreshWebStatus();
+            if (!string.IsNullOrWhiteSpace(_services.Web.LastError))
+            {
+                throw new InvalidOperationException(_services.Web.LastError);
+            }
+
+            StatusMessage = "Network settings saved.";
+        }
+        catch (Exception ex)
+        {
+            RefreshWebStatus();
             ErrorMessage = ex.Message;
         }
     }
@@ -199,6 +257,14 @@ public partial class SettingsViewModel : ObservableObject
             types);
         rules.Validate();
         return rules;
+    }
+
+    private void RefreshWebStatus()
+    {
+        WebStatus = _services.Web.StatusText;
+        WebUrls = _services.Web.AccessUrls.Count == 0
+            ? "No address is available while the server is off."
+            : string.Join(Environment.NewLine, _services.Web.AccessUrls);
     }
 
     private static decimal ParseRate(string value, string label)

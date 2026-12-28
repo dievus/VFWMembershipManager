@@ -4,7 +4,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
             <TextBlock Text="Settings" Classes="pageTitle" />
-            <TextBlock Text="Set the post name, annual dues, proration rules, and officer accounts."
+            <TextBlock Text="Set the post name, annual dues, proration rules, network access, and officer accounts."
                        Classes="pageSubtitle" />
 
             <Border Classes="card" Margin="0,0,0,12">
@@ -92,6 +92,37 @@
                                TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10" />
                     <Button Content="Save post, dues, and proration" Classes="primary" Command="{Binding SaveSettingsCommand}"
                             HorizontalAlignment="Left" AutomationProperties.AutomationId="SaveSettingsButton" />
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Network" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <TextBlock Text="The app can serve a browser UI and API over HTTPS. The server stays off until you enable it. Once it is enabled, it starts as soon as the app starts. The first officer account is still created only in this desktop app."
+                               TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10" />
+                    <CheckBox Content="Enable web UI" IsChecked="{Binding WebUiEnabled}" Margin="0,0,0,8"
+                              AutomationProperties.AutomationId="WebUiEnabledBox" />
+                    <CheckBox Content="Enable API" IsChecked="{Binding ApiEnabled}" Margin="0,0,0,10"
+                              AutomationProperties.AutomationId="ApiEnabledBox" />
+                    <Grid ColumnDefinitions="*,12,140" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="Access" Classes="fieldLabel" />
+                            <ComboBox ItemsSource="{Binding AccessModeOptions}" SelectedItem="{Binding SelectedAccessMode}"
+                                      AutomationProperties.AutomationId="WebAccessCombo" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Port" Classes="fieldLabel" />
+                            <TextBox Text="{Binding WebPort}"
+                                     AutomationProperties.AutomationId="WebPortBox" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="{Binding WebStatus}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                    <TextBlock Text="{Binding WebUrls}" TextWrapping="Wrap" FontFamily="Consolas,Menlo,monospace" Margin="0,0,0,10"
+                               AutomationProperties.AutomationId="WebUrlsText" />
+                    <TextBlock Text="Use the https:// addresses below. If the web UI is on, the pages and the API they need are available. If only the API is on, /api works and the browser pages stay unavailable. Other computers on the network may need to trust the local certificate, and the firewall may ask to allow this app the first time local network access is enabled."
+                               TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10" />
+                    <Button Content="Save network settings" Classes="primary" Command="{Binding SaveNetworkCommand}"
+                            HorizontalAlignment="Left" AutomationProperties.AutomationId="SaveNetworkButton" />
                 </StackPanel>
             </Border>
 
