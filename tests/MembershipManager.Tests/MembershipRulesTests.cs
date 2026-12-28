@@ -78,6 +78,42 @@ public class MembershipRulesTests
 
         Assert.True(MembershipRules.IsPaidThrough(payments, new DateTime(2026, 12, 28)));
         Assert.False(MembershipRules.IsPaidThrough(payments, new DateTime(2027, 1, 1)));
+        Assert.True(MembershipRules.IsPaidThrough(
+            new[] { new Payment { PeriodStart = new DateTime(2027, 1, 1), PeriodEnd = new DateTime(2027, 12, 31) } },
+            new DateTime(2026, 12, 28)));
+    }
+
+    [Fact]
+    public void ActiveMember_StaysPaidUntilPeriodEndsUnlessMarkedUnpaid()
+    {
+        var current = new Member
+        {
+            Status = MemberStatus.Active,
+            PeriodEnd = new DateTime(2026, 12, 31)
+        };
+        var prepaid = new Member
+        {
+            Status = MemberStatus.Active,
+            PeriodStart = new DateTime(2027, 1, 1),
+            PeriodEnd = new DateTime(2027, 12, 31)
+        };
+        var unpaid = new Member
+        {
+            Status = MemberStatus.Active,
+            PeriodEnd = new DateTime(2026, 12, 31),
+            DuesUnpaid = true
+        };
+        var lapsed = new Member
+        {
+            Status = MemberStatus.Lapsed,
+            PeriodEnd = new DateTime(2026, 11, 30)
+        };
+
+        Assert.True(MembershipRules.IsPaidThrough(current, new DateTime(2026, 12, 28)));
+        Assert.True(MembershipRules.IsPaidThrough(prepaid, new DateTime(2026, 12, 28)));
+        Assert.False(MembershipRules.IsPaidThrough(unpaid, new DateTime(2026, 12, 28)));
+        Assert.False(MembershipRules.IsPaidThrough(lapsed, new DateTime(2026, 12, 28)));
+        Assert.False(MembershipRules.IsPaidThrough(current, new DateTime(2027, 1, 1)));
     }
 
     [Fact]
@@ -85,6 +121,7 @@ public class MembershipRulesTests
     {
         Assert.False(MembershipRules.ShouldLapse(MemberStatus.Active, new DateTime(2020, 1, 1), new DateTime(2026, 12, 28), true));
         Assert.True(MembershipRules.IsPaidThrough(Array.Empty<Payment>(), new DateTime(2026, 12, 28), true));
+        Assert.True(MembershipRules.IsPaidThrough(new Member { IsLifeMember = true, Status = MemberStatus.Active, PeriodEnd = new DateTime(2020, 1, 1) }, new DateTime(2026, 12, 28)));
         Assert.False(MembershipRules.IsExpiring(MembershipRules.LifePeriodEnd, true, new DateTime(2026, 12, 28), 60, true));
         Assert.True(MembershipRules.AllowsLifeMembership(MembershipType.VfwPost));
         Assert.True(MembershipRules.AllowsLifeMembership(MembershipType.VfwAuxiliary));

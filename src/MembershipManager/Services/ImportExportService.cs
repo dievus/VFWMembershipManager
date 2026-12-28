@@ -26,7 +26,7 @@ public sealed class ImportExportService
         "LocalMemberNumber", "FirstName", "LastName", "MembershipType", "Status", "JoinDate",
         "PeriodStart", "PeriodEnd", "NationalMemberNumber", "StreetAddress", "City", "State",
         "PostalCode", "Phone", "Email", "DateOfBirth", "BranchOfService", "SponsorLocalMemberNumber",
-        "LifeMember", "Grandfathered", "Notes"
+        "LifeMember", "Grandfathered", "DuesPaid", "Notes"
     };
 
     public static readonly string[] PaymentHeaders =
@@ -214,6 +214,14 @@ public sealed class ImportExportService
 
                 member.IsGrandfathered = isGrandfathered;
 
+                var duesPaidText = CsvHelper.Get(row, "DuesPaid", "Dues Paid", "Paid");
+                if (!MembershipRules.TryParseDuesPaid(duesPaidText, out var duesPaid))
+                {
+                    throw new InvalidOperationException("Dues paid value is invalid. Use Yes or No.");
+                }
+
+                member.DuesUnpaid = !member.IsLifeMember && !string.IsNullOrWhiteSpace(duesPaidText) && !duesPaid;
+
                 var sponsorNumber = CsvHelper.Get(row, "SponsorLocalMemberNumber", "Sponsor");
                 if (type == MembershipType.Social)
                 {
@@ -255,6 +263,13 @@ public sealed class ImportExportService
         }
 
         db.SaveChanges();
+
+        if (HasSheet(path, "Payments"))
+        {
+            var paymentResult = ImportPayments(path);
+            errors.AddRange(paymentResult.Errors);
+        }
+
         return new ImportResult { Created = created, Updated = updated, Errors = errors };
     }
 
@@ -330,6 +345,11 @@ public sealed class ImportExportService
                     }
                 }
 
+                if (periodEnd >= DateTime.Today)
+                {
+                    member.DuesUnpaid = false;
+                }
+
                 member.UpdatedAt = DateTime.Now;
                 created++;
             }
@@ -350,7 +370,7 @@ public sealed class ImportExportService
     private List<IReadOnlyList<string>> MemberRows()
     {
         using var db = new MembershipDbContext(_databasePath);
-        var members = db.Members.AsNoTracking().Include(m => m.Sponsor)
+        var members = db.Members.AsNoTracking().Include(m => m.Sponsor).Include(m => m.Payments)
             .OrderBy(m => m.LastName).ThenBy(m => m.FirstName).ToList();
         return members.Select(m => (IReadOnlyList<string>)new[]
         {
@@ -374,6 +394,7 @@ public sealed class ImportExportService
             m.Sponsor?.LocalMemberNumber ?? "",
             m.IsLifeMember ? "Yes" : "No",
             m.IsGrandfathered ? "Yes" : "No",
+            m.IsLifeMember || MembershipRules.IsPaidThrough(m, DateTime.Today) ? "Yes" : "No",
             m.Notes ?? ""
         }).ToList();
     }
@@ -393,6 +414,18 @@ public sealed class ImportExportService
             p.PeriodEnd.ToString("yyyy-MM-dd"),
             p.Notes ?? ""
         }).ToList();
+    }
+
+    private static bool HasSheet(string path, string sheetName)
+    {
+        var extension = Path.GetExtension(path).ToLowerInvariant();
+        if (extension is not ".xlsx" and not ".xlsm")
+        {
+            return false;
+        }
+
+        using var workbook = new XLWorkbook(path);
+        return workbook.Worksheets.Contains(sheetName);
     }
 
     private static List<Dictionary<string, string>> ReadRows(string path, string? preferredSheet = null)

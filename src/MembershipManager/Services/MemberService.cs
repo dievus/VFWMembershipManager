@@ -162,6 +162,10 @@ public sealed class MemberService
         entity.SponsorId = input.SponsorId;
         entity.IsLifeMember = MembershipRules.AllowsLifeMembership(input.Type) && input.IsLifeMember;
         entity.IsGrandfathered = MembershipRules.AllowsGrandfathered(input.Type) && input.IsGrandfathered;
+        if (input.Id == 0)
+        {
+            entity.DuesUnpaid = !recordOpeningPayment && !entity.IsLifeMember;
+        }
         entity.Notes = NullIfBlank(input.Notes);
         entity.UpdatedAt = now;
 
@@ -211,6 +215,7 @@ public sealed class MemberService
                 entity.Status = entity.PeriodEnd >= DateTime.Today ? MemberStatus.Active : MemberStatus.Lapsed;
             }
 
+            entity.DuesUnpaid = false;
             db.SaveChanges();
         }
 
@@ -332,7 +337,7 @@ public sealed class MemberService
 
     private static MemberListItem ToListItem(Member member, DateTime today)
     {
-        var paid = MembershipRules.IsPaidThrough(member.Payments, today, member.IsLifeMember);
+        var paid = MembershipRules.IsPaidThrough(member, today);
         var needsReview = MembershipRules.NeedsSponsorReview(
             member.Type,
             member.Status,

@@ -34,6 +34,7 @@ public static class DatabaseInitializer
         EnsureDocumentTable(db);
         EnsureLifeMemberColumn(db);
         EnsureGrandfatheredColumn(db);
+        EnsureDuesUnpaidColumn(db);
         Directory.CreateDirectory(DatabasePaths.ApplicationsDirectory(databasePath));
         Seed(db);
         LapseExpired(db, DateTime.Today);
@@ -63,6 +64,9 @@ public static class DatabaseInitializer
 
     public static void EnsureGrandfatheredColumn(MembershipDbContext db) =>
         EnsureMemberFlagColumn(db, "IsGrandfathered");
+
+    public static void EnsureDuesUnpaidColumn(MembershipDbContext db) =>
+        EnsureMemberFlagColumn(db, "DuesUnpaid");
 
     private static void EnsureMemberFlagColumn(MembershipDbContext db, string columnName)
     {
@@ -96,6 +100,10 @@ public static class DatabaseInitializer
             else if (columnName == "IsGrandfathered")
             {
                 db.Database.ExecuteSqlRaw("ALTER TABLE Members ADD COLUMN IsGrandfathered INTEGER NOT NULL DEFAULT 0;");
+            }
+            else if (columnName == "DuesUnpaid")
+            {
+                db.Database.ExecuteSqlRaw("ALTER TABLE Members ADD COLUMN DuesUnpaid INTEGER NOT NULL DEFAULT 0;");
             }
         }
     }

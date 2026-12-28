@@ -15,6 +15,7 @@ Officers set the annual amount for each type in Settings. They also set the pror
 
 - Associate and Social: calendar year from 1 January through 31 December. A payment after the cutoff uses the saved proration charge for the rest of that year.
 - VFW Post and Auxiliary: full annual fee for a 12-month period from the signup or renewal date, unless proration is turned on for those types.
+- Active members show as paid until the membership period ends, unless dues are marked unpaid. Lapsed, deceased, and transferred members are not paid.
 
 ## Run from source
 

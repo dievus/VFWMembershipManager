@@ -33,6 +33,7 @@ public class Member
     public Member? Sponsor { get; set; }
     public bool IsLifeMember { get; set; }
     public bool IsGrandfathered { get; set; }
+    public bool DuesUnpaid { get; set; }
     public string? Notes { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }

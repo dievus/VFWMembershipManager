@@ -46,6 +46,24 @@ public static class MembershipRules
     public static bool ShouldLapse(MemberStatus status, DateTime periodEnd, DateTime today, bool isLifeMember = false) =>
         !isLifeMember && status == MemberStatus.Active && periodEnd.Date < today.Date;
 
+    public static bool IsPaidThrough(Member member, DateTime today)
+    {
+        if (member.IsLifeMember)
+        {
+            return true;
+        }
+
+        today = today.Date;
+        if (member.Payments.Any(p => p.PeriodEnd.Date >= today))
+        {
+            return true;
+        }
+
+        return member.Status == MemberStatus.Active &&
+               !member.DuesUnpaid &&
+               member.PeriodEnd.Date >= today;
+    }
+
     public static bool IsPaidThrough(IEnumerable<Payment> payments, DateTime today, bool isLifeMember = false)
     {
         if (isLifeMember)
@@ -54,8 +72,11 @@ public static class MembershipRules
         }
 
         today = today.Date;
-        return payments.Any(p => p.PeriodStart.Date <= today && p.PeriodEnd.Date >= today);
+        return payments.Any(p => p.PeriodEnd.Date >= today);
     }
+
+    public static bool TryParseDuesPaid(string? value, out bool duesPaid) =>
+        TryParseYesNo(value, "paid", out duesPaid);
 
     public static bool IsExpiring(DateTime periodEnd, bool isPaid, DateTime today, int withinDays, bool isLifeMember = false)
     {

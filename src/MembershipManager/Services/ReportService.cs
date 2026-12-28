@@ -60,7 +60,7 @@ public sealed class ReportService
         var expiring = members
             .Where(m =>
             {
-                var paid = MembershipRules.IsPaidThrough(m.Payments, today, m.IsLifeMember);
+                var paid = MembershipRules.IsPaidThrough(m, today);
                 return m.Status == MemberStatus.Active && MembershipRules.IsExpiring(m.PeriodEnd, paid, today, 60, m.IsLifeMember);
             })
             .Select(m => rows.First(r => r.Id == m.Id))
@@ -89,10 +89,10 @@ public sealed class ReportService
             UnpaidCount = unpaid.Count,
             Expiring30Count = members.Count(m =>
                 m.Status == MemberStatus.Active &&
-                MembershipRules.IsExpiring(m.PeriodEnd, MembershipRules.IsPaidThrough(m.Payments, today, m.IsLifeMember), today, 30, m.IsLifeMember)),
+                MembershipRules.IsExpiring(m.PeriodEnd, MembershipRules.IsPaidThrough(m, today), today, 30, m.IsLifeMember)),
             Expiring60Count = members.Count(m =>
                 m.Status == MemberStatus.Active &&
-                MembershipRules.IsExpiring(m.PeriodEnd, MembershipRules.IsPaidThrough(m.Payments, today, m.IsLifeMember), today, 60, m.IsLifeMember)),
+                MembershipRules.IsExpiring(m.PeriodEnd, MembershipRules.IsPaidThrough(m, today), today, 60, m.IsLifeMember)),
             SponsorReviewCount = sponsorReview.Count,
             RatesUnset = _settings.AnyRateUnset(),
             ByType = byType,
@@ -136,7 +136,7 @@ public sealed class ReportService
             m.FullName,
             TypeLabel(m),
             MembershipLabels.StatusName(m.Status),
-            m.IsLifeMember ? "Life" : MembershipRules.IsPaidThrough(m.Payments, today) ? "Paid" : "Unpaid",
+            m.IsLifeMember ? "Life" : MembershipRules.IsPaidThrough(m, today) ? "Paid" : "Unpaid",
             m.IsLifeMember ? "Life" : m.PeriodEnd.ToString("yyyy-MM-dd"),
             m.Phone ?? "",
             m.Email ?? ""
@@ -168,7 +168,7 @@ public sealed class ReportService
         Columns = new[] { "Number", "Name", "Type", "Status", "Period end", "Phone" },
         Rows = members
             .Where(m => m.Status is MemberStatus.Active or MemberStatus.Lapsed)
-            .Where(m => !MembershipRules.IsPaidThrough(m.Payments, today, m.IsLifeMember))
+            .Where(m => !MembershipRules.IsPaidThrough(m, today))
             .Select(m => (IReadOnlyList<string>)new[]
             {
                 m.LocalMemberNumber,
@@ -186,7 +186,7 @@ public sealed class ReportService
         Columns = new[] { "Number", "Name", "Type", "Period end", "Days left", "Phone" },
         Rows = members
             .Where(m => m.Status == MemberStatus.Active)
-            .Where(m => MembershipRules.IsExpiring(m.PeriodEnd, MembershipRules.IsPaidThrough(m.Payments, today, m.IsLifeMember), today, 60, m.IsLifeMember))
+            .Where(m => MembershipRules.IsExpiring(m.PeriodEnd, MembershipRules.IsPaidThrough(m, today), today, 60, m.IsLifeMember))
             .OrderBy(m => m.PeriodEnd)
             .Select(m => (IReadOnlyList<string>)new[]
             {

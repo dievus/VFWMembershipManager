@@ -16,7 +16,7 @@ public partial class ImportExportViewModel : ObservableObject
     }
 
     [ObservableProperty] private string databasePath = string.Empty;
-    [ObservableProperty] private string statusMessage = "Import members first, then payments. Use the Members and Payments sheets. Social members without a sponsor should be marked Grandfathered or given a sponsor after import.";
+    [ObservableProperty] private string statusMessage = "Import the workbook once. The Members sheet is loaded first, then the Payments sheet if it is present. Active members stay paid until the period ends, unless DuesPaid is No or the status is Lapsed, Deceased, or Transferred. Social members without a sponsor should be marked Grandfathered or given a sponsor after import.";
     [ObservableProperty] private string errorDetails = string.Empty;
 
     [RelayCommand]

@@ -48,6 +48,7 @@ public class DatabaseInitializerTests
                 Assert.True(Directory.Exists(DatabasePaths.ApplicationsDirectory(path)));
                 Assert.False(db.Members.Single().IsLifeMember);
                 Assert.False(db.Members.Single().IsGrandfathered);
+                Assert.False(db.Members.Single().DuesUnpaid);
             }
         }
         finally

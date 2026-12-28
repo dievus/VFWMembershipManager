@@ -80,6 +80,11 @@ public sealed class PaymentService
             }
         }
 
+        if (payment.PeriodEnd >= DateTime.Today)
+        {
+            member.DuesUnpaid = false;
+        }
+
         member.UpdatedAt = DateTime.Now;
         db.SaveChanges();
         return payment;
