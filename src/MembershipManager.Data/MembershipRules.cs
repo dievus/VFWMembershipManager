@@ -46,6 +46,50 @@ public static class MembershipRules
     public static bool ShouldLapse(MemberStatus status, DateTime periodEnd, DateTime today, bool isLifeMember = false) =>
         !isLifeMember && status == MemberStatus.Active && periodEnd.Date < today.Date;
 
+    public static DateTime GrandfatheredDeadline(int year) => new(year, 6, 30);
+
+    public static bool HasUpdatedForYear(Member member, int year)
+    {
+        var yearStart = new DateTime(year, 1, 1);
+        var yearEnd = new DateTime(year, 12, 31);
+        if (member.PeriodStart.Year == year)
+        {
+            return true;
+        }
+
+        if (member.PeriodStart.Date <= yearEnd && member.PeriodEnd.Date >= yearEnd)
+        {
+            return true;
+        }
+
+        return member.Payments.Any(payment =>
+            payment.PaymentDate.Year == year ||
+            (payment.PeriodStart.Date <= yearEnd && payment.PeriodEnd.Date >= yearStart));
+    }
+
+    public static bool ShouldRemoveGrandfathered(Member member, DateTime today)
+    {
+        if (!member.IsGrandfathered || member.Type != MembershipType.Social)
+        {
+            return false;
+        }
+
+        today = today.Date;
+        var deadline = GrandfatheredDeadline(today.Year);
+        if (today <= deadline)
+        {
+            return false;
+        }
+
+        var grantedOn = (member.GrandfatheredGrantedOn ?? member.CreatedAt).Date;
+        if (grantedOn > deadline)
+        {
+            return false;
+        }
+
+        return !HasUpdatedForYear(member, today.Year);
+    }
+
     public static bool IsPaidThrough(Member member, DateTime today)
     {
         if (member.IsLifeMember)

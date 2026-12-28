@@ -213,6 +213,14 @@ public sealed class ImportExportService
                 }
 
                 member.IsGrandfathered = isGrandfathered;
+                if (isGrandfathered)
+                {
+                    member.GrandfatheredGrantedOn ??= DateTime.Today;
+                }
+                else
+                {
+                    member.GrandfatheredGrantedOn = null;
+                }
 
                 var duesPaidText = CsvHelper.Get(row, "DuesPaid", "Dues Paid", "Paid");
                 if (!MembershipRules.TryParseDuesPaid(duesPaidText, out var duesPaid))

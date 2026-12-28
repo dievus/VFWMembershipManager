@@ -34,10 +34,12 @@ public static class DatabaseInitializer
         EnsureDocumentTable(db);
         EnsureLifeMemberColumn(db);
         EnsureGrandfatheredColumn(db);
+        EnsureGrandfatheredGrantedOnColumn(db);
         EnsureDuesUnpaidColumn(db);
         Directory.CreateDirectory(DatabasePaths.ApplicationsDirectory(databasePath));
         Seed(db);
         LapseExpired(db, DateTime.Today);
+        RemoveExpiredGrandfathered(db, DateTime.Today);
     }
 
     public static void EnsureDocumentTable(MembershipDbContext db)
@@ -65,10 +67,20 @@ public static class DatabaseInitializer
     public static void EnsureGrandfatheredColumn(MembershipDbContext db) =>
         EnsureMemberFlagColumn(db, "IsGrandfathered");
 
+    public static void EnsureGrandfatheredGrantedOnColumn(MembershipDbContext db)
+    {
+        if (HasMemberColumn(db, "GrandfatheredGrantedOn"))
+        {
+            return;
+        }
+
+        db.Database.ExecuteSqlRaw("ALTER TABLE Members ADD COLUMN GrandfatheredGrantedOn TEXT NULL;");
+    }
+
     public static void EnsureDuesUnpaidColumn(MembershipDbContext db) =>
         EnsureMemberFlagColumn(db, "DuesUnpaid");
 
-    private static void EnsureMemberFlagColumn(MembershipDbContext db, string columnName)
+    private static bool HasMemberColumn(MembershipDbContext db, string columnName)
     {
         var connection = db.Database.GetDbConnection();
         if (connection.State != System.Data.ConnectionState.Open)
@@ -78,18 +90,21 @@ public static class DatabaseInitializer
 
         using var command = connection.CreateCommand();
         command.CommandText = "PRAGMA table_info(Members);";
-        var hasColumn = false;
-        using (var reader = command.ExecuteReader())
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
         {
-            while (reader.Read())
+            if (string.Equals(reader["name"]?.ToString(), columnName, StringComparison.OrdinalIgnoreCase))
             {
-                if (string.Equals(reader["name"]?.ToString(), columnName, StringComparison.OrdinalIgnoreCase))
-                {
-                    hasColumn = true;
-                    break;
-                }
+                return true;
             }
         }
+
+        return false;
+    }
+
+    private static void EnsureMemberFlagColumn(MembershipDbContext db, string columnName)
+    {
+        var hasColumn = HasMemberColumn(db, columnName);
 
         if (!hasColumn)
         {
@@ -146,6 +161,31 @@ public static class DatabaseInitializer
         foreach (var member in expired)
         {
             member.Status = MemberStatus.Lapsed;
+            member.UpdatedAt = DateTime.Now;
+        }
+
+        if (expired.Count > 0)
+        {
+            db.SaveChanges();
+        }
+
+        return expired.Count;
+    }
+
+    public static int RemoveExpiredGrandfathered(MembershipDbContext db, DateTime today)
+    {
+        today = today.Date;
+        var expired = db.Members
+            .Include(m => m.Payments)
+            .Where(m => m.IsGrandfathered && m.Type == MembershipType.Social)
+            .AsEnumerable()
+            .Where(m => MembershipRules.ShouldRemoveGrandfathered(m, today))
+            .ToList();
+
+        foreach (var member in expired)
+        {
+            member.IsGrandfathered = false;
+            member.GrandfatheredGrantedOn = null;
             member.UpdatedAt = DateTime.Now;
         }
 

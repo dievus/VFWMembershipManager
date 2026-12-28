@@ -149,4 +149,46 @@ public class MembershipRulesTests
         Assert.True(MembershipRules.TryParseGrandfathered(value, out var parsed));
         Assert.Equal(expected, parsed);
     }
+
+    [Fact]
+    public void GrandfatheredSocialMember_KeepsStatusThroughJune30()
+    {
+        var member = GrandfatheredSocial(new DateTime(2026, 12, 28), new DateTime(2026, 1, 1), new DateTime(2026, 12, 31));
+
+        Assert.False(MembershipRules.ShouldRemoveGrandfathered(member, new DateTime(2027, 6, 30)));
+        Assert.True(MembershipRules.ShouldRemoveGrandfathered(member, new DateTime(2027, 7, 1)));
+    }
+
+    [Fact]
+    public void GrandfatheredSocialMember_KeepsStatusAfterJune30WhenRenewed()
+    {
+        var member = GrandfatheredSocial(new DateTime(2026, 12, 28), new DateTime(2027, 1, 1), new DateTime(2027, 12, 31));
+        member.Payments.Add(new Payment
+        {
+            PaymentDate = new DateTime(2027, 3, 15),
+            PeriodStart = new DateTime(2027, 1, 1),
+            PeriodEnd = new DateTime(2027, 12, 31)
+        });
+
+        Assert.False(MembershipRules.ShouldRemoveGrandfathered(member, new DateTime(2027, 7, 1)));
+    }
+
+    [Fact]
+    public void GrandfatheredSocialMember_GrantedAfterJune30_IsNotRemovedThatYear()
+    {
+        var member = GrandfatheredSocial(new DateTime(2026, 12, 28), new DateTime(2026, 1, 1), new DateTime(2026, 12, 31));
+
+        Assert.False(MembershipRules.ShouldRemoveGrandfathered(member, new DateTime(2026, 12, 28)));
+    }
+
+    private static Member GrandfatheredSocial(DateTime grantedOn, DateTime periodStart, DateTime periodEnd) => new()
+    {
+        Type = MembershipType.Social,
+        Status = MemberStatus.Active,
+        IsGrandfathered = true,
+        GrandfatheredGrantedOn = grantedOn,
+        CreatedAt = grantedOn,
+        PeriodStart = periodStart,
+        PeriodEnd = periodEnd
+    };
 }

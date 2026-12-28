@@ -4,7 +4,7 @@
     <DockPanel>
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="Members" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="Search and maintain the post roster. Social members need an active Post, Auxiliary, or Associate sponsor unless they are grandfathered. Post and Auxiliary members can be marked as life members."
+            <TextBlock Text="Search and maintain the post roster. Social members need an active Post, Auxiliary, or Associate sponsor unless they are grandfathered. Grandfathered Social members must renew by June 30 or that status is removed. Post and Auxiliary members can be marked as life members."
                        Style="{StaticResource PageSubtitle}" />
             <DockPanel Margin="0,0,0,12">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -34,17 +34,18 @@
         </StackPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding StatusMessage}" Style="{StaticResource PageSubtitle}" Margin="0,8,0,0" />
         <DataGrid ItemsSource="{Binding Members}" SelectedItem="{Binding SelectedMember}"
-                  MouseDoubleClick="Grid_MouseDoubleClick" AutomationProperties.AutomationId="MembersGrid">
+                  MouseDoubleClick="Grid_MouseDoubleClick" AutomationProperties.AutomationId="MembersGrid"
+                  HorizontalScrollBarVisibility="Auto">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Number" Binding="{Binding LocalMemberNumber}" Width="80" />
-                <DataGridTextColumn Header="Name" Binding="{Binding FullName}" Width="*" />
-                <DataGridTextColumn Header="Type" Binding="{Binding TypeName}" Width="120" />
-                <DataGridTextColumn Header="Status" Binding="{Binding StatusName}" Width="100" />
-                <DataGridTextColumn Header="Dues" Binding="{Binding PaidLabel}" Width="80" />
-                <DataGridTextColumn Header="Period" Binding="{Binding PeriodLabel}" Width="200" />
-                <DataGridTextColumn Header="Phone" Binding="{Binding Phone}" Width="120" />
-                <DataGridTextColumn Header="Sponsor" Binding="{Binding SponsorName}" Width="140" />
-                <DataGridTextColumn Header="Application" Binding="{Binding ApplicationLabel}" Width="100" />
+                <DataGridTextColumn Header="Number" Binding="{Binding LocalMemberNumber}" Width="130" MinWidth="130" />
+                <DataGridTextColumn Header="Name" Binding="{Binding FullName}" Width="200" MinWidth="200" />
+                <DataGridTextColumn Header="Type" Binding="{Binding TypeName}" Width="190" MinWidth="190" />
+                <DataGridTextColumn Header="Status" Binding="{Binding StatusName}" Width="90" MinWidth="90" />
+                <DataGridTextColumn Header="Dues" Binding="{Binding PaidLabel}" Width="80" MinWidth="80" />
+                <DataGridTextColumn Header="Period" Binding="{Binding PeriodLabel}" Width="230" MinWidth="230" />
+                <DataGridTextColumn Header="Phone" Binding="{Binding Phone}" Width="140" MinWidth="140" />
+                <DataGridTextColumn Header="Sponsor" Binding="{Binding SponsorName}" Width="160" MinWidth="160" />
+                <DataGridTextColumn Header="Application" Binding="{Binding ApplicationLabel}" Width="110" MinWidth="110" />
             </DataGrid.Columns>
         </DataGrid>
     </DockPanel>

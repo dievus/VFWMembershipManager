@@ -53,6 +53,7 @@ public sealed class ReportService
         var today = DateTime.Today;
         using var db = new MembershipDbContext(_databasePath);
         DatabaseInitializer.LapseExpired(db, today);
+        DatabaseInitializer.RemoveExpiredGrandfathered(db, today);
         var members = db.Members.AsNoTracking().Include(m => m.Sponsor).Include(m => m.Payments).ToList();
         var rows = _members.Search(null, null, null, null);
 
@@ -107,6 +108,7 @@ public sealed class ReportService
         var today = DateTime.Today;
         using var db = new MembershipDbContext(_databasePath);
         DatabaseInitializer.LapseExpired(db, today);
+        DatabaseInitializer.RemoveExpiredGrandfathered(db, today);
         var members = db.Members.AsNoTracking().Include(m => m.Sponsor).Include(m => m.Payments)
             .OrderBy(m => m.LastName).ThenBy(m => m.FirstName).ToList();
 

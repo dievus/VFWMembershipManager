@@ -6,7 +6,7 @@ Windows desktop application for a local VFW post. Records stay on this computer 
 
 - **VFW Post** and **VFW Auxiliary** follow national membership. Store the national member number. The membership period runs from the signup or renewal date for one year.
 - **Associate** is for veterans who do not meet Post or Auxiliary requirements. The membership year is 1 January through 31 December.
-- **Social** membership requires a sponsor who is an active VFW Post, Auxiliary, or Associate member, unless the Social member is marked Grandfathered. Social members use the same calendar year as Associate members.
+- **Social** membership requires a sponsor who is an active VFW Post, Auxiliary, or Associate member, unless the Social member is marked Grandfathered. Social members use the same calendar year as Associate members. Grandfathered Social members must renew by June 30 of the calendar year. If they do not, the application removes grandfathered status after that date.
 - **VFW Post** and **VFW Auxiliary** members can be marked as life members. Life members do not owe annual dues and do not lapse.
 
 ## Dues

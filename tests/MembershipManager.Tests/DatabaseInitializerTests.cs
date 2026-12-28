@@ -49,6 +49,59 @@ public class DatabaseInitializerTests
                 Assert.False(db.Members.Single().IsLifeMember);
                 Assert.False(db.Members.Single().IsGrandfathered);
                 Assert.False(db.Members.Single().DuesUnpaid);
+                Assert.Null(db.Members.Single().GrandfatheredGrantedOn);
+            }
+        }
+        finally
+        {
+            DatabaseInitializer.ReleaseConnections();
+            var applications = DatabasePaths.ApplicationsDirectory(path);
+            if (Directory.Exists(applications))
+            {
+                Directory.Delete(applications, recursive: true);
+            }
+
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
+    [Fact]
+    public void RemoveExpiredGrandfathered_ClearsStatusAfterJune30WithoutRenewal()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"vfw-test-{Guid.NewGuid():N}.db");
+        try
+        {
+            DatabaseInitializer.Initialize(path);
+            using (var db = new MembershipDbContext(path))
+            {
+                db.Members.Add(new Member
+                {
+                    LocalMemberNumber = "S-1",
+                    FirstName = "Pat",
+                    LastName = "Lee",
+                    Type = MembershipType.Social,
+                    Status = MemberStatus.Active,
+                    JoinDate = new DateTime(2026, 1, 1),
+                    PeriodStart = new DateTime(2026, 1, 1),
+                    PeriodEnd = new DateTime(2026, 12, 31),
+                    IsGrandfathered = true,
+                    GrandfatheredGrantedOn = new DateTime(2026, 12, 28),
+                    CreatedAt = new DateTime(2026, 12, 28),
+                    UpdatedAt = new DateTime(2026, 12, 28)
+                });
+                db.SaveChanges();
+            }
+
+            using (var db = new MembershipDbContext(path))
+            {
+                Assert.Equal(0, DatabaseInitializer.RemoveExpiredGrandfathered(db, new DateTime(2027, 6, 30)));
+                Assert.True(db.Members.Single().IsGrandfathered);
+                Assert.Equal(1, DatabaseInitializer.RemoveExpiredGrandfathered(db, new DateTime(2027, 7, 1)));
+                Assert.False(db.Members.Single().IsGrandfathered);
+                Assert.Null(db.Members.Single().GrandfatheredGrantedOn);
             }
         }
         finally

@@ -8,7 +8,7 @@
                         Command="{Binding RefreshCommand}" Margin="0" />
                 <StackPanel>
                     <TextBlock Text="Dashboard" Style="{StaticResource PageTitle}" />
-                    <TextBlock Text="Membership counts, unpaid dues, upcoming expirations, and Social members who need a sponsor review."
+                    <TextBlock Text="Membership counts, unpaid dues, and upcoming expirations."
                                Style="{StaticResource PageSubtitle}" />
                 </StackPanel>
             </DockPanel>
@@ -49,12 +49,6 @@
                         <TextBlock Text="{Binding Expiring60Count}" FontSize="28" FontWeight="SemiBold" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource CardBorder}" Width="170">
-                    <StackPanel>
-                        <TextBlock Text="Sponsor review" Style="{StaticResource FieldLabel}" />
-                        <TextBlock Text="{Binding SponsorReviewCount}" FontSize="28" FontWeight="SemiBold" />
-                    </StackPanel>
-                </Border>
             </WrapPanel>
 
             <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
@@ -62,12 +56,12 @@
                     <TextBlock Text="Counts by type" FontWeight="SemiBold" Margin="0,0,0,8" />
                     <DataGrid ItemsSource="{Binding ByType}" AutoGenerateColumns="False" Height="160">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Type" Binding="{Binding TypeName}" Width="*" />
-                            <DataGridTextColumn Header="Active" Binding="{Binding Active}" Width="80" />
-                            <DataGridTextColumn Header="Lapsed" Binding="{Binding Lapsed}" Width="80" />
-                            <DataGridTextColumn Header="Deceased" Binding="{Binding Deceased}" Width="90" />
-                            <DataGridTextColumn Header="Transferred" Binding="{Binding Transferred}" Width="100" />
-                            <DataGridTextColumn Header="Total" Binding="{Binding Total}" Width="70" />
+                            <DataGridTextColumn Header="Type" Binding="{Binding TypeName}" Width="180" />
+                            <DataGridTextColumn Header="Active" Binding="{Binding Active}" Width="90" />
+                            <DataGridTextColumn Header="Lapsed" Binding="{Binding Lapsed}" Width="90" />
+                            <DataGridTextColumn Header="Deceased" Binding="{Binding Deceased}" Width="100" />
+                            <DataGridTextColumn Header="Transferred" Binding="{Binding Transferred}" Width="110" />
+                            <DataGridTextColumn Header="Total" Binding="{Binding Total}" Width="80" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </StackPanel>
@@ -77,15 +71,15 @@
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Border Style="{StaticResource CardBorder}">
                     <StackPanel>
                         <TextBlock Text="Unpaid active members" FontWeight="SemiBold" Margin="0,0,0,8" />
                         <DataGrid ItemsSource="{Binding Unpaid}" Height="220">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Name" Binding="{Binding FullName}" Width="*" />
-                                <DataGridTextColumn Header="Type" Binding="{Binding TypeName}" Width="90" />
+                                <DataGridTextColumn Header="Name" Binding="{Binding FullName}" Width="180" />
+                                <DataGridTextColumn Header="Type" Binding="{Binding TypeName}" Width="170" />
+                                <DataGridTextColumn Header="Expires" Binding="{Binding PeriodEndLabel}" Width="120" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>
@@ -95,19 +89,8 @@
                         <TextBlock Text="Expiring within 60 days" FontWeight="SemiBold" Margin="0,0,0,8" />
                         <DataGrid ItemsSource="{Binding Expiring}" Height="220">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Name" Binding="{Binding FullName}" Width="*" />
-                                <DataGridTextColumn Header="Period" Binding="{Binding PeriodLabel}" Width="140" />
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </StackPanel>
-                </Border>
-                <Border Grid.Column="2" Style="{StaticResource CardBorder}" Margin="0,0,0,12">
-                    <StackPanel>
-                        <TextBlock Text="Social members needing review" FontWeight="SemiBold" Margin="0,0,0,8" />
-                        <DataGrid ItemsSource="{Binding SponsorReview}" Height="220">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="Name" Binding="{Binding FullName}" Width="*" />
-                                <DataGridTextColumn Header="Sponsor" Binding="{Binding SponsorName}" Width="100" />
+                                <DataGridTextColumn Header="Name" Binding="{Binding FullName}" Width="180" />
+                                <DataGridTextColumn Header="Expires" Binding="{Binding PeriodEndLabel}" Width="120" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>

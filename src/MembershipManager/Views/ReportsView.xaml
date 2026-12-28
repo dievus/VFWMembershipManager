@@ -19,6 +19,7 @@
             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,0,8" />
         </StackPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding StatusMessage}" Style="{StaticResource PageSubtitle}" Margin="0,8,0,0" />
-        <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="True" AutomationProperties.AutomationId="ReportsGrid" />
+        <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="True" AutomationProperties.AutomationId="ReportsGrid"
+                  AutoGeneratingColumn="ReportsGrid_AutoGeneratingColumn" HorizontalScrollBarVisibility="Auto" />
     </DockPanel>
 </UserControl>

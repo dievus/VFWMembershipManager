@@ -94,7 +94,7 @@
                             <ComboBox ItemsSource="{Binding Sponsors}" SelectedItem="{Binding SelectedSponsor}"
                                       DisplayMemberPath="Label" Margin="0,0,0,10"
                                       AutomationProperties.AutomationId="MemberSponsorCombo" />
-                            <TextBlock Text="Grandfathered Social members do not need a sponsor."
+                            <TextBlock Text="Grandfathered Social members do not need a sponsor. This status is removed after June 30 if the member has not renewed for that calendar year."
                                        Style="{StaticResource PageSubtitle}" Margin="0,0,0,10"
                                        Visibility="{Binding IsGrandfathered, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>

@@ -12,6 +12,7 @@ public sealed class MemberListItem
     public string StatusName { get; init; } = string.Empty;
     public string PaidLabel { get; init; } = string.Empty;
     public string PeriodLabel { get; init; } = string.Empty;
+    public string PeriodEndLabel { get; init; } = string.Empty;
     public string Phone { get; init; } = string.Empty;
     public string SponsorName { get; init; } = string.Empty;
     public bool NeedsSponsorReview { get; init; }
@@ -162,6 +163,14 @@ public sealed class MemberService
         entity.SponsorId = input.SponsorId;
         entity.IsLifeMember = MembershipRules.AllowsLifeMembership(input.Type) && input.IsLifeMember;
         entity.IsGrandfathered = MembershipRules.AllowsGrandfathered(input.Type) && input.IsGrandfathered;
+        if (entity.IsGrandfathered)
+        {
+            entity.GrandfatheredGrantedOn ??= DateTime.Today;
+        }
+        else
+        {
+            entity.GrandfatheredGrantedOn = null;
+        }
         if (input.Id == 0)
         {
             entity.DuesUnpaid = !recordOpeningPayment && !entity.IsLifeMember;
@@ -360,6 +369,7 @@ public sealed class MemberService
             PeriodLabel = member.IsLifeMember
                 ? "Life"
                 : $"{member.PeriodStart:MMM d, yyyy} – {member.PeriodEnd:MMM d, yyyy}",
+            PeriodEndLabel = member.IsLifeMember ? "Life" : member.PeriodEnd.ToString("MMM d, yyyy"),
             Phone = member.Phone ?? string.Empty,
             SponsorName = member.Sponsor?.FullName ?? (member.IsGrandfathered ? "Grandfathered" : string.Empty),
             NeedsSponsorReview = needsReview,
@@ -378,6 +388,7 @@ public sealed class MemberService
     private static void RefreshLapses(MembershipDbContext db)
     {
         DatabaseInitializer.LapseExpired(db, DateTime.Today);
+        DatabaseInitializer.RemoveExpiredGrandfathered(db, DateTime.Today);
     }
 
     private static string? NullIfBlank(string? value) =>
