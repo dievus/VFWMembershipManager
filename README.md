@@ -100,11 +100,11 @@ Install the `.deb`:
 sudo apt install ./vfw-membership-manager_1.2.0_amd64.deb
 ```
 
-Or run the binary in `publish/linux-x64/MembershipManager`. The Linux desktop needs the usual X11 libraries, including `libx11-6`, `libice6`, `libsm6`, and `libfontconfig1`.
+Or run `publish/linux-x64/MembershipManager`. Keep that whole folder together; the app needs the runtime files beside the binary. The Linux desktop needs the usual X11 libraries, including `libx11-6`, `libice6`, `libsm6`, and `libfontconfig1`.
 
 ### Mac
 
-Copy the matching `.app` for Apple Silicon or Intel. These builds are unsigned. The first time, right-click the app and choose Open. If macOS blocks the binary, run `chmod +x` on `Contents/MacOS/MembershipManager`.
+Copy the matching `.app` for Apple Silicon or Intel. These builds are unsigned. The first time, right-click the app and choose Open. If macOS blocks the app, run `chmod +x` on `Contents/MacOS/MembershipManager` and the `.dylib` files beside it.
 
 ## Data location and backup
 

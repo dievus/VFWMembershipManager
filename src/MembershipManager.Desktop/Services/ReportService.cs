@@ -39,6 +39,78 @@ public sealed class ReportTable
     public IReadOnlyList<IReadOnlyList<string>> Rows { get; init; } = Array.Empty<IReadOnlyList<string>>();
 }
 
+public sealed class ReportGridRow
+{
+    public string Number { get; init; } = string.Empty;
+    public string FirstName { get; init; } = string.Empty;
+    public string LastName { get; init; } = string.Empty;
+    public string Type { get; init; } = string.Empty;
+    public string Status { get; init; } = string.Empty;
+    public string Paid { get; init; } = string.Empty;
+    public DateTime PeriodEnd { get; init; }
+    public string PeriodEndLabel { get; init; } = string.Empty;
+    public int DaysLeft { get; init; }
+    public string Phone { get; init; } = string.Empty;
+    public string Email { get; init; } = string.Empty;
+    public int Active { get; init; }
+    public int Lapsed { get; init; }
+    public int Deceased { get; init; }
+    public int Transferred { get; init; }
+    public int Total { get; init; }
+
+    public static ReportGridRow From(IReadOnlyList<string> columns, IReadOnlyList<string> cells)
+    {
+        string Cell(string name)
+        {
+            var index = -1;
+            for (var i = 0; i < columns.Count; i++)
+            {
+                if (columns[i] == name)
+                {
+                    index = i;
+                    break;
+                }
+            }
+
+            return index >= 0 && index < cells.Count ? cells[index] : string.Empty;
+        }
+
+        var periodText = Cell("Period end");
+        DateTime periodEnd = default;
+        var periodLabel = periodText;
+        if (periodText == "Life")
+        {
+            periodEnd = MembershipRules.LifePeriodEnd;
+            periodLabel = "Life";
+        }
+        else if (DateTime.TryParse(periodText, out var parsed))
+        {
+            periodEnd = parsed.Date;
+            periodLabel = parsed.Date == MembershipRules.LifePeriodEnd.Date ? "Life" : parsed.ToString("MMM d, yyyy");
+        }
+
+        return new ReportGridRow
+        {
+            Number = Cell("Number"),
+            FirstName = Cell("First name"),
+            LastName = Cell("Last name"),
+            Type = Cell("Type"),
+            Status = Cell("Status"),
+            Paid = Cell("Paid"),
+            PeriodEnd = periodEnd,
+            PeriodEndLabel = periodLabel,
+            DaysLeft = int.TryParse(Cell("Days left"), out var daysLeft) ? daysLeft : 0,
+            Phone = Cell("Phone"),
+            Email = Cell("Email"),
+            Active = int.TryParse(Cell("Active"), out var active) ? active : 0,
+            Lapsed = int.TryParse(Cell("Lapsed"), out var lapsed) ? lapsed : 0,
+            Deceased = int.TryParse(Cell("Deceased"), out var deceased) ? deceased : 0,
+            Transferred = int.TryParse(Cell("Transferred"), out var transferred) ? transferred : 0,
+            Total = int.TryParse(Cell("Total"), out var total) ? total : 0
+        };
+    }
+}
+
 public sealed class ReportService
 {
     private readonly string _databasePath;

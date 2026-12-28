@@ -102,7 +102,7 @@ public partial class PaymentViewModel : ObservableObject
         PeriodStart = quote.PeriodStart;
         PeriodEnd = quote.PeriodEnd;
         Summary = quote.Summary;
-        RecommendedAmount = quote.Amount.ToString("C");
+        RecommendedAmount = $"Recommended amount: {quote.Amount:C}";
         if (!_amountTouched)
         {
             Amount = quote.Amount.ToString("0.00");

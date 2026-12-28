@@ -5,14 +5,15 @@ $desktopProject = Join-Path $root "src\MembershipManager.Desktop\MembershipManag
 $publishRoot = Join-Path $root "publish"
 $version = "1.2.0"
 
-function Publish-Project([string]$project, [string]$rid, [string]$output) {
+function Publish-Project([string]$project, [string]$rid, [string]$output, [bool]$singleFile) {
     if (Test-Path $output) {
         Remove-Item $output -Recurse -Force
     }
     New-Item -ItemType Directory -Path $output | Out-Null
+    $singleFileValue = if ($singleFile) { "true" } else { "false" }
     dotnet publish $project -c Release -r $rid --self-contained true `
-        -p:PublishSingleFile=true `
-        -p:IncludeNativeLibrariesForSelfExtract=true `
+        -p:PublishSingleFile=$singleFileValue `
+        -p:IncludeNativeLibrariesForSelfExtract=$singleFileValue `
         -p:UseAppHost=true `
         -o $output
     if ($LASTEXITCODE -ne 0) {
@@ -77,7 +78,7 @@ function New-DebPackage([string]$linuxPublishDir, [string]$debPath) {
     [System.IO.File]::WriteAllText((Join-Path $debian "control"), $control)
 
     $wslDeb = (wsl -d Ubuntu-24.04 -- wslpath -a ($debPath -replace '\\', '/')).Trim()
-    wsl -d Ubuntu-24.04 -- bash -lc "rm -rf /tmp/vfw-deb && mkdir -p /tmp/vfw-deb && cp -a '$((wsl -d Ubuntu-24.04 -- wslpath -a ($stage -replace '\\', '/')).Trim())/.' /tmp/vfw-deb/ && find /tmp/vfw-deb -type d -exec chmod 755 {} + && find /tmp/vfw-deb -type f -exec chmod 644 {} + && chmod 755 /tmp/vfw-deb/DEBIAN /tmp/vfw-deb/opt/vfw-membership-manager/MembershipManager /tmp/vfw-deb/usr/bin/vfw-membership-manager && dpkg-deb --build /tmp/vfw-deb '$wslDeb'"
+    wsl -d Ubuntu-24.04 -- bash -lc "rm -rf /tmp/vfw-deb && mkdir -p /tmp/vfw-deb && cp -a '$((wsl -d Ubuntu-24.04 -- wslpath -a ($stage -replace '\\', '/')).Trim())/.' /tmp/vfw-deb/ && find /tmp/vfw-deb -type d -exec chmod 755 {} + && find /tmp/vfw-deb -type f -exec chmod 644 {} + && chmod 755 /tmp/vfw-deb/DEBIAN /tmp/vfw-deb/opt/vfw-membership-manager/MembershipManager /tmp/vfw-deb/usr/bin/vfw-membership-manager && find /tmp/vfw-deb/opt/vfw-membership-manager -type f -name '*.so' -exec chmod 755 {} + && dpkg-deb --build /tmp/vfw-deb '$wslDeb'"
     if ($LASTEXITCODE -ne 0) {
         throw "Could not build the Debian package."
     }
@@ -90,18 +91,18 @@ $linuxOut = Join-Path $publishRoot "linux-x64"
 $macArmOut = Join-Path $publishRoot "osx-arm64"
 $macIntelOut = Join-Path $publishRoot "osx-x64"
 
-Publish-Project $windowsProject "win-x64" $winOut
+Publish-Project $windowsProject "win-x64" $winOut $true
 Copy-Item (Join-Path $winOut "MembershipManager.exe") (Join-Path $publishRoot "MembershipManager.exe") -Force
 
-Publish-Project $desktopProject "linux-x64" $linuxOut
+Publish-Project $desktopProject "linux-x64" $linuxOut $false
 New-DebPackage $linuxOut (Join-Path $publishRoot "vfw-membership-manager_${version}_amd64.deb")
 
-Publish-Project $desktopProject "osx-arm64" $macArmOut
+Publish-Project $desktopProject "osx-arm64" $macArmOut $false
 New-MacApp $macArmOut (Join-Path $publishRoot "VFW Membership Manager-osx-arm64.app")
-wsl -d Ubuntu-24.04 -- bash -lc "chmod +x '$((wsl -d Ubuntu-24.04 -- wslpath -a ((Join-Path $publishRoot 'VFW Membership Manager-osx-arm64.app\Contents\MacOS\MembershipManager') -replace '\\','/')).Trim())'"
+wsl -d Ubuntu-24.04 -- bash -lc "chmod +x '$((wsl -d Ubuntu-24.04 -- wslpath -a ((Join-Path $publishRoot 'VFW Membership Manager-osx-arm64.app\Contents\MacOS\MembershipManager') -replace '\\','/')).Trim())' && find '$((wsl -d Ubuntu-24.04 -- wslpath -a ((Join-Path $publishRoot 'VFW Membership Manager-osx-arm64.app\Contents\MacOS') -replace '\\','/')).Trim())' -type f \\( -name '*.dylib' -o -name '*.so' \\) -exec chmod +x {} +"
 
-Publish-Project $desktopProject "osx-x64" $macIntelOut
+Publish-Project $desktopProject "osx-x64" $macIntelOut $false
 New-MacApp $macIntelOut (Join-Path $publishRoot "VFW Membership Manager-osx-x64.app")
-wsl -d Ubuntu-24.04 -- bash -lc "chmod +x '$((wsl -d Ubuntu-24.04 -- wslpath -a ((Join-Path $publishRoot 'VFW Membership Manager-osx-x64.app\Contents\MacOS\MembershipManager') -replace '\\','/')).Trim())'"
+wsl -d Ubuntu-24.04 -- bash -lc "chmod +x '$((wsl -d Ubuntu-24.04 -- wslpath -a ((Join-Path $publishRoot 'VFW Membership Manager-osx-x64.app\Contents\MacOS\MembershipManager') -replace '\\','/')).Trim())' && find '$((wsl -d Ubuntu-24.04 -- wslpath -a ((Join-Path $publishRoot 'VFW Membership Manager-osx-x64.app\Contents\MacOS') -replace '\\','/')).Trim())' -type f \\( -name '*.dylib' -o -name '*.so' \\) -exec chmod +x {} +"
 
 Write-Host "Published Windows, Linux, and Mac builds to $publishRoot"

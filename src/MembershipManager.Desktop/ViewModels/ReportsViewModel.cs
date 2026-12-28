@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MembershipManager.Services;
@@ -29,7 +28,8 @@ public partial class ReportsViewModel : ObservableObject
 
     [ObservableProperty] private OptionItem<string> selectedReport = null!;
     [ObservableProperty] private string title = string.Empty;
-    [ObservableProperty] private DataView? rows;
+    [ObservableProperty] private IReadOnlyList<string> columns = Array.Empty<string>();
+    [ObservableProperty] private ObservableCollection<ReportGridRow> rows = new();
     [ObservableProperty] private string statusMessage = string.Empty;
 
     partial void OnSelectedReportChanged(OptionItem<string> value) => Load();
@@ -39,18 +39,9 @@ public partial class ReportsViewModel : ObservableObject
     {
         _table = _services.Reports.Build(SelectedReport.Value);
         Title = _table.Title;
-        var table = new DataTable();
-        foreach (var column in _table.Columns)
-        {
-            table.Columns.Add(column, ColumnType(column));
-        }
-
-        foreach (var row in _table.Rows)
-        {
-            table.Rows.Add(row.Select((cell, index) => CellValue(_table.Columns[index], cell)).ToArray());
-        }
-
-        Rows = table.DefaultView;
+        Columns = _table.Columns;
+        Rows = new ObservableCollection<ReportGridRow>(
+            _table.Rows.Select(row => ReportGridRow.From(_table.Columns, row)));
         StatusMessage = $"{_table.Rows.Count} row(s)";
     }
 
@@ -72,33 +63,6 @@ public partial class ReportsViewModel : ObservableObject
         {
             StatusMessage = ex.Message;
         }
-    }
-
-    private static Type ColumnType(string column) => column switch
-    {
-        "Period end" => typeof(DateTime),
-        "Days left" or "Active" or "Lapsed" or "Deceased" or "Transferred" or "Total" => typeof(int),
-        _ => typeof(string)
-    };
-
-    private static object CellValue(string column, string cell)
-    {
-        if (column == "Period end")
-        {
-            if (DateTime.TryParse(cell, out var date))
-            {
-                return date.Date;
-            }
-
-            return cell == "Life" ? MembershipManager.Data.MembershipRules.LifePeriodEnd : DBNull.Value;
-        }
-
-        if (ColumnType(column) == typeof(int) && int.TryParse(cell, out var number))
-        {
-            return number;
-        }
-
-        return cell;
     }
 
     private async Task ExportAsync(bool excel)

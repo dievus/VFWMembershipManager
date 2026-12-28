@@ -23,6 +23,7 @@ public partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private int sponsorReviewCount;
     [ObservableProperty] private decimal newMembershipRevenue;
     [ObservableProperty] private decimal newMembershipRevenueThisYear;
+    [ObservableProperty] private string newMembershipRevenueThisYearLabel = 0m.ToString("C");
     [ObservableProperty] private int newMembershipCount;
     [ObservableProperty] private bool ratesUnset;
     [ObservableProperty] private ObservableCollection<TypeCountRow> byType = new();
@@ -42,6 +43,7 @@ public partial class DashboardViewModel : ObservableObject
         SponsorReviewCount = summary.SponsorReviewCount;
         NewMembershipRevenue = summary.NewMembershipRevenue;
         NewMembershipRevenueThisYear = summary.NewMembershipRevenueThisYear;
+        NewMembershipRevenueThisYearLabel = summary.NewMembershipRevenueThisYear.ToString("C");
         NewMembershipCount = summary.NewMembershipCount;
         RatesUnset = summary.RatesUnset;
         ByType = new ObservableCollection<TypeCountRow>(summary.ByType);

@@ -58,7 +58,7 @@
                 <Border Classes="card" Width="190">
                     <StackPanel>
                         <TextBlock Text="This year" Classes="fieldLabel" />
-                        <TextBlock Text="{Binding NewMembershipRevenueThisYear, StringFormat={}{0:C}}" FontSize="28" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding NewMembershipRevenueThisYearLabel}" FontSize="28" FontWeight="SemiBold" />
                     </StackPanel>
                 </Border>
             </WrapPanel>

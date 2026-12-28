@@ -20,7 +20,7 @@
             <TextBlock Text="Payment date" Classes="fieldLabel" />
             <CalendarDatePicker SelectedDate="{Binding PaymentDate}" Margin="0,0,0,10" />
             <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" Margin="0,0,0,8" />
-            <TextBlock Text="{Binding RecommendedAmount, StringFormat=Recommended amount: {0}}" Margin="0,0,0,10" />
+            <TextBlock Text="{Binding RecommendedAmount}" Margin="0,0,0,10" />
             <Button Content="Recalculate from dues rules" Classes="secondary"
                     Command="{Binding ResetQuoteCommand}" HorizontalAlignment="Left" Margin="0,0,0,10" />
             <Grid ColumnDefinitions="*,12,*" Margin="0,0,0,10">
