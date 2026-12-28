@@ -1,0 +1,24 @@
+<UserControl x:Class="MembershipManager.Views.ReportsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="Reports" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="Print or export the current roster, counts, unpaid dues, and memberships that expire soon."
+                       Style="{StaticResource PageSubtitle}" />
+            <DockPanel Margin="0,0,0,12">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="Print" Style="{StaticResource PrimaryButton}" Command="{Binding PrintCommand}" />
+                    <Button Content="Export CSV" Style="{StaticResource SecondaryButton}" Command="{Binding ExportCsvCommand}" />
+                    <Button Content="Export Excel" Style="{StaticResource SecondaryButton}" Command="{Binding ExportExcelCommand}" Margin="0" />
+                </StackPanel>
+                <ComboBox Width="280" HorizontalAlignment="Left" ItemsSource="{Binding ReportOptions}"
+                          SelectedItem="{Binding SelectedReport}" DisplayMemberPath="Label"
+                          AutomationProperties.AutomationId="ReportCombo" />
+            </DockPanel>
+            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,0,8" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding StatusMessage}" Style="{StaticResource PageSubtitle}" Margin="0,8,0,0" />
+        <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="True" AutomationProperties.AutomationId="ReportsGrid" />
+    </DockPanel>
+</UserControl>

@@ -1,0 +1,54 @@
+<UserControl x:Class="MembershipManager.Views.ImportExportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <TextBlock Text="Import / Export" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="Move roster and payment files in or out, and keep a backup of the local database and application scans."
+                       Style="{StaticResource PageSubtitle}" />
+
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Members" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <WrapPanel>
+                        <Button Content="Export CSV" Style="{StaticResource SecondaryButton}" Command="{Binding ExportMembersCsvCommand}" Margin="0,0,8,8" />
+                        <Button Content="Export Excel" Style="{StaticResource SecondaryButton}" Command="{Binding ExportMembersExcelCommand}" Margin="0,0,8,8" />
+                        <Button Content="Import CSV or Excel" Style="{StaticResource PrimaryButton}" Command="{Binding ImportMembersCommand}" Margin="0,0,8,8"
+                                AutomationProperties.AutomationId="ImportMembersButton" />
+                        <Button Content="CSV template" Style="{StaticResource SecondaryButton}" Command="{Binding MemberTemplateCsvCommand}" Margin="0,0,8,8" />
+                        <Button Content="Excel template" Style="{StaticResource SecondaryButton}" Command="{Binding MemberTemplateExcelCommand}" Margin="0,0,8,8" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Payments" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <WrapPanel>
+                        <Button Content="Export CSV" Style="{StaticResource SecondaryButton}" Command="{Binding ExportPaymentsCsvCommand}" Margin="0,0,8,8" />
+                        <Button Content="Export Excel" Style="{StaticResource SecondaryButton}" Command="{Binding ExportPaymentsExcelCommand}" Margin="0,0,8,8" />
+                        <Button Content="Import CSV or Excel" Style="{StaticResource PrimaryButton}" Command="{Binding ImportPaymentsCommand}" Margin="0,0,8,8" />
+                        <Button Content="CSV template" Style="{StaticResource SecondaryButton}" Command="{Binding PaymentTemplateCsvCommand}" Margin="0,0,8,8" />
+                        <Button Content="Excel template" Style="{StaticResource SecondaryButton}" Command="{Binding PaymentTemplateExcelCommand}" Margin="0,0,8,8" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Database and application backup" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <TextBlock Text="{Binding DatabasePath}" Style="{StaticResource PageSubtitle}" />
+                    <WrapPanel>
+                        <Button Content="Back up database" Style="{StaticResource PrimaryButton}" Command="{Binding BackupCommand}" Margin="0,0,8,8"
+                                AutomationProperties.AutomationId="BackupButton" />
+                        <Button Content="Restore backup" Style="{StaticResource DangerButton}" Command="{Binding RestoreCommand}" Margin="0,0,8,8" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <TextBox Text="{Binding ErrorDetails}" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                     Height="160" VerticalScrollBarVisibility="Auto" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

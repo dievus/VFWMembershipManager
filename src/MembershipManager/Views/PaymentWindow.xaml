@@ -1,0 +1,51 @@
+<Window x:Class="MembershipManager.Views.PaymentWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Record payment"
+        Height="560" Width="520"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize">
+    <DockPanel Margin="20">
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" Style="{StaticResource SecondaryButton}" Command="{Binding CancelCommand}" />
+                <Button Content="Save payment" Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" Margin="0"
+                        AutomationProperties.AutomationId="SavePaymentButton" />
+            </StackPanel>
+        </StackPanel>
+        <StackPanel>
+            <TextBlock Text="Record payment" Style="{StaticResource PageTitle}" />
+            <TextBlock Text="{Binding MemberLabel}" Style="{StaticResource PageSubtitle}" />
+            <TextBlock Text="Payment date" Style="{StaticResource FieldLabel}" />
+            <DatePicker SelectedDate="{Binding PaymentDate}" Margin="0,0,0,10" />
+            <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <TextBlock Text="{Binding RecommendedAmount, StringFormat=Recommended amount: {0}}" Margin="0,0,0,10" />
+            <Button Content="Recalculate from dues rules" Style="{StaticResource SecondaryButton}"
+                    Command="{Binding ResetQuoteCommand}" HorizontalAlignment="Left" Margin="0,0,0,10" />
+            <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="12" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Period start" Style="{StaticResource FieldLabel}" />
+                    <DatePicker SelectedDate="{Binding PeriodStart}" SelectedDateChanged="Period_Changed" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Period end" Style="{StaticResource FieldLabel}" />
+                    <DatePicker SelectedDate="{Binding PeriodEnd}" SelectedDateChanged="Period_Changed" />
+                </StackPanel>
+            </Grid>
+            <TextBlock Text="Amount" Style="{StaticResource FieldLabel}" />
+            <TextBox Text="{Binding Amount, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10"
+                     TextChanged="Amount_Changed" AutomationProperties.AutomationId="PaymentAmount" />
+            <TextBlock Text="Method" Style="{StaticResource FieldLabel}" />
+            <ComboBox ItemsSource="{Binding MethodOptions}" SelectedItem="{Binding SelectedMethod}"
+                      DisplayMemberPath="Label" Margin="0,0,0,10" />
+            <TextBlock Text="Notes" Style="{StaticResource FieldLabel}" />
+            <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" Height="60" TextWrapping="Wrap" AcceptsReturn="True" />
+        </StackPanel>
+    </DockPanel>
+</Window>

@@ -1,0 +1,194 @@
+using MembershipManager.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace MembershipManager.Services;
+
+public sealed class DashboardSummary
+{
+    public int ActiveCount { get; init; }
+    public int LapsedCount { get; init; }
+    public int UnpaidCount { get; init; }
+    public int Expiring30Count { get; init; }
+    public int Expiring60Count { get; init; }
+    public int SponsorReviewCount { get; init; }
+    public bool RatesUnset { get; init; }
+    public IReadOnlyList<TypeCountRow> ByType { get; init; } = Array.Empty<TypeCountRow>();
+    public IReadOnlyList<MemberListItem> Unpaid { get; init; } = Array.Empty<MemberListItem>();
+    public IReadOnlyList<MemberListItem> Expiring { get; init; } = Array.Empty<MemberListItem>();
+    public IReadOnlyList<MemberListItem> SponsorReview { get; init; } = Array.Empty<MemberListItem>();
+}
+
+public sealed class TypeCountRow
+{
+    public string TypeName { get; init; } = string.Empty;
+    public int Active { get; init; }
+    public int Lapsed { get; init; }
+    public int Deceased { get; init; }
+    public int Transferred { get; init; }
+    public int Total { get; init; }
+}
+
+public sealed class ReportTable
+{
+    public string Title { get; init; } = string.Empty;
+    public IReadOnlyList<string> Columns { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<IReadOnlyList<string>> Rows { get; init; } = Array.Empty<IReadOnlyList<string>>();
+}
+
+public sealed class ReportService
+{
+    private readonly string _databasePath;
+    private readonly MemberService _members;
+    private readonly SettingsService _settings;
+
+    public ReportService(string databasePath)
+    {
+        _databasePath = databasePath;
+        _members = new MemberService(databasePath);
+        _settings = new SettingsService(databasePath);
+    }
+
+    public DashboardSummary GetDashboard()
+    {
+        var today = DateTime.Today;
+        using var db = new MembershipDbContext(_databasePath);
+        DatabaseInitializer.LapseExpired(db, today);
+        var members = db.Members.AsNoTracking().Include(m => m.Sponsor).Include(m => m.Payments).ToList();
+        var rows = _members.Search(null, null, null, null);
+
+        var unpaid = rows.Where(r => r.Status == MemberStatus.Active && !r.IsPaid).ToList();
+        var expiring = members
+            .Where(m =>
+            {
+                var paid = MembershipRules.IsPaidThrough(m.Payments, today);
+                return m.Status == MemberStatus.Active && MembershipRules.IsExpiring(m.PeriodEnd, paid, today, 60);
+            })
+            .Select(m => rows.First(r => r.Id == m.Id))
+            .OrderBy(r => r.PeriodLabel)
+            .ToList();
+        var sponsorReview = rows.Where(r => r.NeedsSponsorReview).ToList();
+
+        var byType = Enum.GetValues<MembershipType>().Select(type =>
+        {
+            var group = members.Where(m => m.Type == type).ToList();
+            return new TypeCountRow
+            {
+                TypeName = MembershipLabels.TypeName(type),
+                Active = group.Count(m => m.Status == MemberStatus.Active),
+                Lapsed = group.Count(m => m.Status == MemberStatus.Lapsed),
+                Deceased = group.Count(m => m.Status == MemberStatus.Deceased),
+                Transferred = group.Count(m => m.Status == MemberStatus.Transferred),
+                Total = group.Count
+            };
+        }).ToList();
+
+        return new DashboardSummary
+        {
+            ActiveCount = members.Count(m => m.Status == MemberStatus.Active),
+            LapsedCount = members.Count(m => m.Status == MemberStatus.Lapsed),
+            UnpaidCount = unpaid.Count,
+            Expiring30Count = members.Count(m =>
+                m.Status == MemberStatus.Active &&
+                MembershipRules.IsExpiring(m.PeriodEnd, MembershipRules.IsPaidThrough(m.Payments, today), today, 30)),
+            Expiring60Count = members.Count(m =>
+                m.Status == MemberStatus.Active &&
+                MembershipRules.IsExpiring(m.PeriodEnd, MembershipRules.IsPaidThrough(m.Payments, today), today, 60)),
+            SponsorReviewCount = sponsorReview.Count,
+            RatesUnset = _settings.AnyRateUnset(),
+            ByType = byType,
+            Unpaid = unpaid,
+            Expiring = expiring,
+            SponsorReview = sponsorReview
+        };
+    }
+
+    public ReportTable Build(string reportKey)
+    {
+        var today = DateTime.Today;
+        using var db = new MembershipDbContext(_databasePath);
+        DatabaseInitializer.LapseExpired(db, today);
+        var members = db.Members.AsNoTracking().Include(m => m.Sponsor).Include(m => m.Payments)
+            .OrderBy(m => m.LastName).ThenBy(m => m.FirstName).ToList();
+
+        return reportKey switch
+        {
+            "counts" => Counts(members),
+            "unpaid" => Unpaid(members, today),
+            "expiring" => Expiring(members, today),
+            _ => Roster(members, today)
+        };
+    }
+
+    private static ReportTable Roster(List<Member> members, DateTime today) => new()
+    {
+        Title = "Member roster",
+        Columns = new[] { "Number", "Name", "Type", "Status", "Paid", "Period end", "Phone", "Email" },
+        Rows = members.Select(m => (IReadOnlyList<string>)new[]
+        {
+            m.LocalMemberNumber,
+            m.FullName,
+            MembershipLabels.TypeName(m.Type),
+            MembershipLabels.StatusName(m.Status),
+            MembershipRules.IsPaidThrough(m.Payments, today) ? "Paid" : "Unpaid",
+            m.PeriodEnd.ToString("yyyy-MM-dd"),
+            m.Phone ?? "",
+            m.Email ?? ""
+        }).ToList()
+    };
+
+    private static ReportTable Counts(List<Member> members) => new()
+    {
+        Title = "Counts by type and status",
+        Columns = new[] { "Type", "Active", "Lapsed", "Deceased", "Transferred", "Total" },
+        Rows = Enum.GetValues<MembershipType>().Select(type =>
+        {
+            var group = members.Where(m => m.Type == type).ToList();
+            return (IReadOnlyList<string>)new[]
+            {
+                MembershipLabels.TypeName(type),
+                group.Count(m => m.Status == MemberStatus.Active).ToString(),
+                group.Count(m => m.Status == MemberStatus.Lapsed).ToString(),
+                group.Count(m => m.Status == MemberStatus.Deceased).ToString(),
+                group.Count(m => m.Status == MemberStatus.Transferred).ToString(),
+                group.Count.ToString()
+            };
+        }).ToList()
+    };
+
+    private static ReportTable Unpaid(List<Member> members, DateTime today) => new()
+    {
+        Title = "Unpaid members",
+        Columns = new[] { "Number", "Name", "Type", "Status", "Period end", "Phone" },
+        Rows = members
+            .Where(m => m.Status is MemberStatus.Active or MemberStatus.Lapsed)
+            .Where(m => !MembershipRules.IsPaidThrough(m.Payments, today))
+            .Select(m => (IReadOnlyList<string>)new[]
+            {
+                m.LocalMemberNumber,
+                m.FullName,
+                MembershipLabels.TypeName(m.Type),
+                MembershipLabels.StatusName(m.Status),
+                m.PeriodEnd.ToString("yyyy-MM-dd"),
+                m.Phone ?? ""
+            }).ToList()
+    };
+
+    private static ReportTable Expiring(List<Member> members, DateTime today) => new()
+    {
+        Title = "Memberships expiring within 60 days",
+        Columns = new[] { "Number", "Name", "Type", "Period end", "Days left", "Phone" },
+        Rows = members
+            .Where(m => m.Status == MemberStatus.Active)
+            .Where(m => MembershipRules.IsExpiring(m.PeriodEnd, MembershipRules.IsPaidThrough(m.Payments, today), today, 60))
+            .OrderBy(m => m.PeriodEnd)
+            .Select(m => (IReadOnlyList<string>)new[]
+            {
+                m.LocalMemberNumber,
+                m.FullName,
+                MembershipLabels.TypeName(m.Type),
+                m.PeriodEnd.ToString("yyyy-MM-dd"),
+                (m.PeriodEnd.Date - today).Days.ToString(),
+                m.Phone ?? ""
+            }).ToList()
+    };
+}
