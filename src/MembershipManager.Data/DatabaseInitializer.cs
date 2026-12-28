@@ -32,6 +32,8 @@ public static class DatabaseInitializer
         using var db = new MembershipDbContext(databasePath);
         db.Database.EnsureCreated();
         EnsureDocumentTable(db);
+        EnsureLifeMemberColumn(db);
+        EnsureGrandfatheredColumn(db);
         Directory.CreateDirectory(DatabasePaths.ApplicationsDirectory(databasePath));
         Seed(db);
         LapseExpired(db, DateTime.Today);
@@ -54,6 +56,48 @@ public static class DatabaseInitializer
             """);
         db.Database.ExecuteSqlRaw(
             "CREATE INDEX IF NOT EXISTS IX_MemberDocuments_MemberId ON MemberDocuments (MemberId);");
+    }
+
+    public static void EnsureLifeMemberColumn(MembershipDbContext db) =>
+        EnsureMemberFlagColumn(db, "IsLifeMember");
+
+    public static void EnsureGrandfatheredColumn(MembershipDbContext db) =>
+        EnsureMemberFlagColumn(db, "IsGrandfathered");
+
+    private static void EnsureMemberFlagColumn(MembershipDbContext db, string columnName)
+    {
+        var connection = db.Database.GetDbConnection();
+        if (connection.State != System.Data.ConnectionState.Open)
+        {
+            connection.Open();
+        }
+
+        using var command = connection.CreateCommand();
+        command.CommandText = "PRAGMA table_info(Members);";
+        var hasColumn = false;
+        using (var reader = command.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                if (string.Equals(reader["name"]?.ToString(), columnName, StringComparison.OrdinalIgnoreCase))
+                {
+                    hasColumn = true;
+                    break;
+                }
+            }
+        }
+
+        if (!hasColumn)
+        {
+            if (columnName == "IsLifeMember")
+            {
+                db.Database.ExecuteSqlRaw("ALTER TABLE Members ADD COLUMN IsLifeMember INTEGER NOT NULL DEFAULT 0;");
+            }
+            else if (columnName == "IsGrandfathered")
+            {
+                db.Database.ExecuteSqlRaw("ALTER TABLE Members ADD COLUMN IsGrandfathered INTEGER NOT NULL DEFAULT 0;");
+            }
+        }
     }
 
     public static void Seed(MembershipDbContext db)
@@ -88,7 +132,7 @@ public static class DatabaseInitializer
         var expired = db.Members
             .Where(m => m.Status == MemberStatus.Active)
             .AsEnumerable()
-            .Where(m => MembershipRules.ShouldLapse(m.Status, m.PeriodEnd, today))
+            .Where(m => MembershipRules.ShouldLapse(m.Status, m.PeriodEnd, today, m.IsLifeMember))
             .ToList();
 
         foreach (var member in expired)

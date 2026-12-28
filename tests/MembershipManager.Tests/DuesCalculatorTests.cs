@@ -174,4 +174,19 @@ public class DuesCalculatorTests
         Assert.Equal(new DateTime(2026, 8, 15), quote.PeriodStart);
         Assert.Equal(new DateTime(2027, 8, 14), quote.PeriodEnd);
     }
+
+    [Fact]
+    public void LifeMember_HasNoAnnualDues()
+    {
+        var quote = DuesCalculator.Quote(
+            MembershipType.VfwPost,
+            new DateTime(2026, 12, 28),
+            45m,
+            new DateTime(2027, 1, 1),
+            isLifeMember: true);
+
+        Assert.Equal(0m, quote.Amount);
+        Assert.False(quote.IsProrated);
+        Assert.Equal(MembershipRules.LifePeriodEnd, quote.PeriodEnd);
+    }
 }

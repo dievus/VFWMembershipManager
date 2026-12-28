@@ -60,8 +60,8 @@ public sealed class ReportService
         var expiring = members
             .Where(m =>
             {
-                var paid = MembershipRules.IsPaidThrough(m.Payments, today);
-                return m.Status == MemberStatus.Active && MembershipRules.IsExpiring(m.PeriodEnd, paid, today, 60);
+                var paid = MembershipRules.IsPaidThrough(m.Payments, today, m.IsLifeMember);
+                return m.Status == MemberStatus.Active && MembershipRules.IsExpiring(m.PeriodEnd, paid, today, 60, m.IsLifeMember);
             })
             .Select(m => rows.First(r => r.Id == m.Id))
             .OrderBy(r => r.PeriodLabel)
@@ -89,10 +89,10 @@ public sealed class ReportService
             UnpaidCount = unpaid.Count,
             Expiring30Count = members.Count(m =>
                 m.Status == MemberStatus.Active &&
-                MembershipRules.IsExpiring(m.PeriodEnd, MembershipRules.IsPaidThrough(m.Payments, today), today, 30)),
+                MembershipRules.IsExpiring(m.PeriodEnd, MembershipRules.IsPaidThrough(m.Payments, today, m.IsLifeMember), today, 30, m.IsLifeMember)),
             Expiring60Count = members.Count(m =>
                 m.Status == MemberStatus.Active &&
-                MembershipRules.IsExpiring(m.PeriodEnd, MembershipRules.IsPaidThrough(m.Payments, today), today, 60)),
+                MembershipRules.IsExpiring(m.PeriodEnd, MembershipRules.IsPaidThrough(m.Payments, today, m.IsLifeMember), today, 60, m.IsLifeMember)),
             SponsorReviewCount = sponsorReview.Count,
             RatesUnset = _settings.AnyRateUnset(),
             ByType = byType,
@@ -119,6 +119,13 @@ public sealed class ReportService
         };
     }
 
+    private static string TypeLabel(Member member) =>
+        member.IsLifeMember
+            ? $"{MembershipLabels.TypeName(member.Type)} · Life"
+            : member.IsGrandfathered
+                ? $"{MembershipLabels.TypeName(member.Type)} · Grandfathered"
+                : MembershipLabels.TypeName(member.Type);
+
     private static ReportTable Roster(List<Member> members, DateTime today) => new()
     {
         Title = "Member roster",
@@ -127,10 +134,10 @@ public sealed class ReportService
         {
             m.LocalMemberNumber,
             m.FullName,
-            MembershipLabels.TypeName(m.Type),
+            TypeLabel(m),
             MembershipLabels.StatusName(m.Status),
-            MembershipRules.IsPaidThrough(m.Payments, today) ? "Paid" : "Unpaid",
-            m.PeriodEnd.ToString("yyyy-MM-dd"),
+            m.IsLifeMember ? "Life" : MembershipRules.IsPaidThrough(m.Payments, today) ? "Paid" : "Unpaid",
+            m.IsLifeMember ? "Life" : m.PeriodEnd.ToString("yyyy-MM-dd"),
             m.Phone ?? "",
             m.Email ?? ""
         }).ToList()
@@ -161,14 +168,14 @@ public sealed class ReportService
         Columns = new[] { "Number", "Name", "Type", "Status", "Period end", "Phone" },
         Rows = members
             .Where(m => m.Status is MemberStatus.Active or MemberStatus.Lapsed)
-            .Where(m => !MembershipRules.IsPaidThrough(m.Payments, today))
+            .Where(m => !MembershipRules.IsPaidThrough(m.Payments, today, m.IsLifeMember))
             .Select(m => (IReadOnlyList<string>)new[]
             {
                 m.LocalMemberNumber,
                 m.FullName,
-                MembershipLabels.TypeName(m.Type),
+                TypeLabel(m),
                 MembershipLabels.StatusName(m.Status),
-                m.PeriodEnd.ToString("yyyy-MM-dd"),
+                m.IsLifeMember ? "Life" : m.PeriodEnd.ToString("yyyy-MM-dd"),
                 m.Phone ?? ""
             }).ToList()
     };
@@ -179,13 +186,13 @@ public sealed class ReportService
         Columns = new[] { "Number", "Name", "Type", "Period end", "Days left", "Phone" },
         Rows = members
             .Where(m => m.Status == MemberStatus.Active)
-            .Where(m => MembershipRules.IsExpiring(m.PeriodEnd, MembershipRules.IsPaidThrough(m.Payments, today), today, 60))
+            .Where(m => MembershipRules.IsExpiring(m.PeriodEnd, MembershipRules.IsPaidThrough(m.Payments, today, m.IsLifeMember), today, 60, m.IsLifeMember))
             .OrderBy(m => m.PeriodEnd)
             .Select(m => (IReadOnlyList<string>)new[]
             {
                 m.LocalMemberNumber,
                 m.FullName,
-                MembershipLabels.TypeName(m.Type),
+                TypeLabel(m),
                 m.PeriodEnd.ToString("yyyy-MM-dd"),
                 (m.PeriodEnd.Date - today).Days.ToString(),
                 m.Phone ?? ""

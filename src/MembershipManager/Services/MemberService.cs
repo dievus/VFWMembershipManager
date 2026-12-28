@@ -140,7 +140,7 @@ public sealed class MemberService
 
         if (input.Type == MembershipType.Social)
         {
-            ValidateSponsor(db, entity.Id, input.SponsorId, entity.SponsorId);
+            ValidateSponsor(db, entity.Id, input.SponsorId, entity.SponsorId, input.IsGrandfathered);
         }
 
         entity.FirstName = input.FirstName.Trim();
@@ -160,15 +160,26 @@ public sealed class MemberService
         entity.DateOfBirth = input.DateOfBirth?.Date;
         entity.BranchOfService = NullIfBlank(input.BranchOfService);
         entity.SponsorId = input.SponsorId;
+        entity.IsLifeMember = MembershipRules.AllowsLifeMembership(input.Type) && input.IsLifeMember;
+        entity.IsGrandfathered = MembershipRules.AllowsGrandfathered(input.Type) && input.IsGrandfathered;
         entity.Notes = NullIfBlank(input.Notes);
         entity.UpdatedAt = now;
+
+        if (entity.IsLifeMember)
+        {
+            entity.PeriodEnd = MembershipRules.LifePeriodEnd;
+            if (entity.Status == MemberStatus.Lapsed)
+            {
+                entity.Status = MemberStatus.Active;
+            }
+        }
 
         if (entity.PeriodEnd < entity.PeriodStart)
         {
             throw new InvalidOperationException("Period end must be on or after period start.");
         }
 
-        if (entity.Status == MemberStatus.Active && MembershipRules.ShouldLapse(entity.Status, entity.PeriodEnd, DateTime.Today) && !recordOpeningPayment)
+        if (entity.Status == MemberStatus.Active && MembershipRules.ShouldLapse(entity.Status, entity.PeriodEnd, DateTime.Today, entity.IsLifeMember) && !recordOpeningPayment)
         {
             entity.Status = MemberStatus.Lapsed;
         }
@@ -260,16 +271,31 @@ public sealed class MemberService
             throw new InvalidOperationException("Enter a valid email address, or leave email blank.");
         }
 
-        if (MembershipRules.RequiresSponsor(input.Type) && input.SponsorId is null)
+        if (input.IsLifeMember && !MembershipRules.AllowsLifeMembership(input.Type))
+        {
+            throw new InvalidOperationException("Life membership is only available for VFW Post and VFW Auxiliary members.");
+        }
+
+        if (input.IsGrandfathered && !MembershipRules.AllowsGrandfathered(input.Type))
+        {
+            throw new InvalidOperationException("Grandfathered status is only available for Social members.");
+        }
+
+        if (MembershipRules.RequiresSponsor(input.Type, input.IsGrandfathered) && input.SponsorId is null)
         {
             throw new InvalidOperationException("Social members must have a sponsor.");
         }
     }
 
-    private static void ValidateSponsor(MembershipDbContext db, int memberId, int? sponsorId, int? originalSponsorId)
+    private static void ValidateSponsor(MembershipDbContext db, int memberId, int? sponsorId, int? originalSponsorId, bool isGrandfathered)
     {
         if (sponsorId is null)
         {
+            if (isGrandfathered)
+            {
+                return;
+            }
+
             throw new InvalidOperationException("Social members must have a sponsor.");
         }
 
@@ -306,24 +332,31 @@ public sealed class MemberService
 
     private static MemberListItem ToListItem(Member member, DateTime today)
     {
-        var paid = MembershipRules.IsPaidThrough(member.Payments, today);
+        var paid = MembershipRules.IsPaidThrough(member.Payments, today, member.IsLifeMember);
         var needsReview = MembershipRules.NeedsSponsorReview(
             member.Type,
             member.Status,
             member.Sponsor?.Type,
-            member.Sponsor?.Status);
+            member.Sponsor?.Status,
+            member.IsGrandfathered);
 
         return new MemberListItem
         {
             Id = member.Id,
             LocalMemberNumber = member.LocalMemberNumber,
             FullName = member.FullName,
-            TypeName = MembershipLabels.TypeName(member.Type),
+            TypeName = member.IsLifeMember
+                ? $"{MembershipLabels.TypeName(member.Type)} · Life"
+                : member.IsGrandfathered
+                    ? $"{MembershipLabels.TypeName(member.Type)} · Grandfathered"
+                    : MembershipLabels.TypeName(member.Type),
             StatusName = MembershipLabels.StatusName(member.Status),
-            PaidLabel = paid ? "Paid" : "Unpaid",
-            PeriodLabel = $"{member.PeriodStart:MMM d, yyyy} – {member.PeriodEnd:MMM d, yyyy}",
+            PaidLabel = member.IsLifeMember ? "Life" : paid ? "Paid" : "Unpaid",
+            PeriodLabel = member.IsLifeMember
+                ? "Life"
+                : $"{member.PeriodStart:MMM d, yyyy} – {member.PeriodEnd:MMM d, yyyy}",
             Phone = member.Phone ?? string.Empty,
-            SponsorName = member.Sponsor?.FullName ?? string.Empty,
+            SponsorName = member.Sponsor?.FullName ?? (member.IsGrandfathered ? "Grandfathered" : string.Empty),
             NeedsSponsorReview = needsReview,
             IsPaid = paid,
             Type = member.Type,

@@ -25,7 +25,8 @@ public sealed class ImportExportService
     {
         "LocalMemberNumber", "FirstName", "LastName", "MembershipType", "Status", "JoinDate",
         "PeriodStart", "PeriodEnd", "NationalMemberNumber", "StreetAddress", "City", "State",
-        "PostalCode", "Phone", "Email", "DateOfBirth", "BranchOfService", "SponsorLocalMemberNumber", "Notes"
+        "PostalCode", "Phone", "Email", "DateOfBirth", "BranchOfService", "SponsorLocalMemberNumber",
+        "LifeMember", "Grandfathered", "Notes"
     };
 
     public static readonly string[] PaymentHeaders =
@@ -96,7 +97,7 @@ public sealed class ImportExportService
 
     public ImportResult ImportMembers(string path)
     {
-        var rows = ReadRows(path);
+        var rows = ReadRows(path, "Members");
         var errors = new List<string>();
         var created = 0;
         var updated = 0;
@@ -179,14 +180,43 @@ public sealed class ImportExportService
                 member.Notes = EmptyToNull(CsvHelper.Get(row, "Notes"));
                 member.UpdatedAt = DateTime.Now;
 
+                var lifeText = CsvHelper.Get(row, "LifeMember", "Life Member", "Life");
+                if (!MembershipRules.TryParseLifeMember(lifeText, out var isLifeMember))
+                {
+                    throw new InvalidOperationException("Life member value is invalid. Use Yes or No.");
+                }
+
+                if (isLifeMember && !MembershipRules.AllowsLifeMembership(type))
+                {
+                    throw new InvalidOperationException("Life membership is only available for VFW Post and VFW Auxiliary members.");
+                }
+
+                member.IsLifeMember = isLifeMember;
+                if (member.IsLifeMember)
+                {
+                    member.PeriodEnd = MembershipRules.LifePeriodEnd;
+                    if (member.Status == MemberStatus.Lapsed)
+                    {
+                        member.Status = MemberStatus.Active;
+                    }
+                }
+
+                var grandfatheredText = CsvHelper.Get(row, "Grandfathered", "IsGrandfathered");
+                if (!MembershipRules.TryParseGrandfathered(grandfatheredText, out var isGrandfathered))
+                {
+                    throw new InvalidOperationException("Grandfathered value is invalid. Use Yes or No.");
+                }
+
+                if (isGrandfathered && !MembershipRules.AllowsGrandfathered(type))
+                {
+                    throw new InvalidOperationException("Grandfathered status is only available for Social members.");
+                }
+
+                member.IsGrandfathered = isGrandfathered;
+
                 var sponsorNumber = CsvHelper.Get(row, "SponsorLocalMemberNumber", "Sponsor");
                 if (type == MembershipType.Social)
                 {
-                    if (string.IsNullOrWhiteSpace(sponsorNumber) && member.SponsorId is null)
-                    {
-                        throw new InvalidOperationException("Social members must include a sponsor local member number.");
-                    }
-
                     if (!string.IsNullOrWhiteSpace(sponsorNumber))
                     {
                         pendingSponsors.Add((member, sponsorNumber, rowNumber));
@@ -230,7 +260,7 @@ public sealed class ImportExportService
 
     public ImportResult ImportPayments(string path)
     {
-        var rows = ReadRows(path);
+        var rows = ReadRows(path, "Payments");
         var errors = new List<string>();
         var created = 0;
 
@@ -342,6 +372,8 @@ public sealed class ImportExportService
             m.DateOfBirth?.ToString("yyyy-MM-dd") ?? "",
             m.BranchOfService ?? "",
             m.Sponsor?.LocalMemberNumber ?? "",
+            m.IsLifeMember ? "Yes" : "No",
+            m.IsGrandfathered ? "Yes" : "No",
             m.Notes ?? ""
         }).ToList();
     }
@@ -363,13 +395,15 @@ public sealed class ImportExportService
         }).ToList();
     }
 
-    private static List<Dictionary<string, string>> ReadRows(string path)
+    private static List<Dictionary<string, string>> ReadRows(string path, string? preferredSheet = null)
     {
         var extension = Path.GetExtension(path).ToLowerInvariant();
         if (extension is ".xlsx" or ".xlsm")
         {
             using var workbook = new XLWorkbook(path);
-            var sheet = workbook.Worksheets.First();
+            var sheet = !string.IsNullOrWhiteSpace(preferredSheet) && workbook.Worksheets.Contains(preferredSheet)
+                ? workbook.Worksheet(preferredSheet)
+                : workbook.Worksheets.First();
             var range = sheet.RangeUsed();
             if (range is null)
             {

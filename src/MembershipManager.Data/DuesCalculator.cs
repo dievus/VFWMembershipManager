@@ -29,12 +29,23 @@ public static class DuesCalculator
         DateTime paymentDate,
         decimal annualAmount,
         DateTime? currentPeriodEnd,
-        ProrationRules? proration = null)
+        ProrationRules? proration = null,
+        bool isLifeMember = false)
     {
         proration ??= ProrationRules.Default;
         paymentDate = paymentDate.Date;
         annualAmount = decimal.Round(annualAmount, 2, MidpointRounding.AwayFromZero);
         var typeName = MembershipLabels.TypeName(type);
+
+        if (isLifeMember)
+        {
+            return new DuesQuote(
+                0m,
+                paymentDate,
+                MembershipRules.LifePeriodEnd,
+                false,
+                $"{typeName} life members do not owe annual dues.");
+        }
 
         if (UsesCalendarYear(type))
         {

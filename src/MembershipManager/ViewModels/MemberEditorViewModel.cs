@@ -62,6 +62,10 @@ public partial class MemberEditorViewModel : ObservableObject
     [ObservableProperty] private bool showNationalNumber;
     [ObservableProperty] private bool showSponsor;
     [ObservableProperty] private bool showBranch;
+    [ObservableProperty] private bool showLifeMember;
+    [ObservableProperty] private bool isLifeMember;
+    [ObservableProperty] private bool showGrandfathered;
+    [ObservableProperty] private bool isGrandfathered;
     [ObservableProperty] private bool recordOpeningPayment;
     [ObservableProperty] private string openingAmount = "0.00";
     [ObservableProperty] private OptionItem<PaymentMethod> selectedMethod = null!;
@@ -76,6 +80,18 @@ public partial class MemberEditorViewModel : ObservableObject
         ShowNationalNumber = MembershipRules.RequiresNationalNumber(value.Value);
         ShowSponsor = MembershipRules.RequiresSponsor(value.Value);
         ShowBranch = MembershipRules.IsVeteranType(value.Value) || value.Value == MembershipType.VfwAuxiliary;
+        ShowLifeMember = MembershipRules.AllowsLifeMembership(value.Value);
+        ShowGrandfathered = MembershipRules.AllowsGrandfathered(value.Value);
+        if (!ShowLifeMember)
+        {
+            IsLifeMember = false;
+        }
+
+        if (!ShowGrandfathered)
+        {
+            IsGrandfathered = false;
+        }
+
         if (IsNew && !_periodTouched)
         {
             ApplySuggestedPeriod();
@@ -86,6 +102,17 @@ public partial class MemberEditorViewModel : ObservableObject
         }
 
         ReloadSponsors();
+    }
+
+    partial void OnIsLifeMemberChanged(bool value)
+    {
+        if (value)
+        {
+            PeriodEnd = MembershipRules.LifePeriodEnd;
+            _periodTouched = true;
+        }
+
+        UpdateDuesHint();
     }
 
     partial void OnJoinDateChanged(DateTime value)
@@ -141,6 +168,8 @@ public partial class MemberEditorViewModel : ObservableObject
                 DateOfBirth = DateOfBirth,
                 BranchOfService = BranchOfService,
                 SponsorId = ShowSponsor ? SelectedSponsor?.Id : null,
+                IsLifeMember = ShowLifeMember && IsLifeMember,
+                IsGrandfathered = ShowGrandfathered && IsGrandfathered,
                 Notes = Notes
             };
 
@@ -267,6 +296,8 @@ public partial class MemberEditorViewModel : ObservableObject
         DateOfBirth = member.DateOfBirth;
         BranchOfService = member.BranchOfService ?? string.Empty;
         Notes = member.Notes ?? string.Empty;
+        IsLifeMember = member.IsLifeMember;
+        IsGrandfathered = member.IsGrandfathered;
         _originalSponsorId = member.SponsorId;
         _periodTouched = true;
         ReloadSponsors();
@@ -280,7 +311,9 @@ public partial class MemberEditorViewModel : ObservableObject
 
     private void ApplySuggestedPeriod(DateTime? asOf = null)
     {
-        var quote = _services.Payments.QuoteForNew(SelectedType.Value, asOf ?? JoinDate);
+        var quote = IsLifeMember
+            ? DuesCalculator.Quote(SelectedType.Value, asOf ?? JoinDate, 0, null, isLifeMember: true)
+            : _services.Payments.QuoteForNew(SelectedType.Value, asOf ?? JoinDate);
         PeriodStart = quote.PeriodStart;
         PeriodEnd = quote.PeriodEnd;
         OpeningAmount = quote.Amount.ToString("0.00");
@@ -289,7 +322,9 @@ public partial class MemberEditorViewModel : ObservableObject
 
     private void UpdateDuesHint()
     {
-        var quote = _services.Payments.QuoteForNew(SelectedType.Value, JoinDate);
+        var quote = IsLifeMember
+            ? DuesCalculator.Quote(SelectedType.Value, JoinDate, 0, null, isLifeMember: true)
+            : _services.Payments.QuoteForNew(SelectedType.Value, JoinDate);
         DuesHint = quote.Summary;
         if (IsNew)
         {

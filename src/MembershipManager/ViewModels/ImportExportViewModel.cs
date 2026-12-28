@@ -16,7 +16,7 @@ public partial class ImportExportViewModel : ObservableObject
     }
 
     [ObservableProperty] private string databasePath = string.Empty;
-    [ObservableProperty] private string statusMessage = "Import members first, then payments. Social members need a sponsor local member number.";
+    [ObservableProperty] private string statusMessage = "Import members first, then payments. Use the Members and Payments sheets. Social members without a sponsor should be marked Grandfathered or given a sponsor after import.";
     [ObservableProperty] private string errorDetails = string.Empty;
 
     [RelayCommand]

@@ -23,7 +23,7 @@ public sealed class PaymentService
         var rate = _settings.GetRate(member.Type);
         var currentPeriodPaid = payments.Any(p => p.PeriodEnd.Date >= member.PeriodEnd.Date && p.PeriodStart.Date <= member.PeriodEnd.Date);
         DateTime? currentEnd = currentPeriodPaid ? member.PeriodEnd : null;
-        return DuesCalculator.Quote(member.Type, paymentDate, rate, currentEnd, _settings.GetProration());
+        return DuesCalculator.Quote(member.Type, paymentDate, rate, currentEnd, _settings.GetProration(), member.IsLifeMember);
     }
 
     public DuesQuote QuoteForNew(MembershipType type, DateTime asOf)

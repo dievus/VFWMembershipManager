@@ -42,6 +42,21 @@ public class MembershipRulesTests
     }
 
     [Fact]
+    public void GrandfatheredSocialMember_DoesNotNeedSponsorReview()
+    {
+        Assert.False(MembershipRules.NeedsSponsorReview(
+            MembershipType.Social,
+            MemberStatus.Active,
+            null,
+            null,
+            true));
+        Assert.False(MembershipRules.RequiresSponsor(MembershipType.Social, true));
+        Assert.True(MembershipRules.RequiresSponsor(MembershipType.Social, false));
+        Assert.True(MembershipRules.AllowsGrandfathered(MembershipType.Social));
+        Assert.False(MembershipRules.AllowsGrandfathered(MembershipType.VfwPost));
+    }
+
+    [Fact]
     public void ActiveMember_PastPeriodEnd_ShouldLapse()
     {
         Assert.True(MembershipRules.ShouldLapse(MemberStatus.Active, new DateTime(2026, 12, 27), new DateTime(2026, 12, 28)));
@@ -63,5 +78,38 @@ public class MembershipRulesTests
 
         Assert.True(MembershipRules.IsPaidThrough(payments, new DateTime(2026, 12, 28)));
         Assert.False(MembershipRules.IsPaidThrough(payments, new DateTime(2027, 1, 1)));
+    }
+
+    [Fact]
+    public void LifeMember_DoesNotLapseAndIsPaid()
+    {
+        Assert.False(MembershipRules.ShouldLapse(MemberStatus.Active, new DateTime(2020, 1, 1), new DateTime(2026, 12, 28), true));
+        Assert.True(MembershipRules.IsPaidThrough(Array.Empty<Payment>(), new DateTime(2026, 12, 28), true));
+        Assert.False(MembershipRules.IsExpiring(MembershipRules.LifePeriodEnd, true, new DateTime(2026, 12, 28), 60, true));
+        Assert.True(MembershipRules.AllowsLifeMembership(MembershipType.VfwPost));
+        Assert.True(MembershipRules.AllowsLifeMembership(MembershipType.VfwAuxiliary));
+        Assert.False(MembershipRules.AllowsLifeMembership(MembershipType.Social));
+    }
+
+    [Theory]
+    [InlineData("Yes", true)]
+    [InlineData("life", true)]
+    [InlineData("No", false)]
+    [InlineData("", false)]
+    public void LifeMember_ParsesImportValues(string value, bool expected)
+    {
+        Assert.True(MembershipRules.TryParseLifeMember(value, out var parsed));
+        Assert.Equal(expected, parsed);
+    }
+
+    [Theory]
+    [InlineData("Yes", true)]
+    [InlineData("grandfathered", true)]
+    [InlineData("No", false)]
+    [InlineData("", false)]
+    public void Grandfathered_ParsesImportValues(string value, bool expected)
+    {
+        Assert.True(MembershipRules.TryParseGrandfathered(value, out var parsed));
+        Assert.Equal(expected, parsed);
     }
 }

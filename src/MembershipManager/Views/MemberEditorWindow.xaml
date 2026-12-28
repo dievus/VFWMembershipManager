@@ -34,6 +34,9 @@
                         <ComboBox ItemsSource="{Binding TypeOptions}" SelectedItem="{Binding SelectedType}"
                                   DisplayMemberPath="Label" Margin="0,0,0,10"
                                   AutomationProperties.AutomationId="MemberTypeCombo" />
+                        <CheckBox Content="Life member" IsChecked="{Binding IsLifeMember}" Margin="0,0,0,10"
+                                  Visibility="{Binding ShowLifeMember, Converter={StaticResource BoolToVisibility}}"
+                                  AutomationProperties.AutomationId="MemberLifeMemberCheck" />
                         <TextBlock Text="Status" Style="{StaticResource FieldLabel}" />
                         <ComboBox ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatus}"
                                   DisplayMemberPath="Label" Margin="0,0,0,10" />
@@ -84,10 +87,16 @@
                             <TextBox Text="{Binding BranchOfService, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
                         </StackPanel>
                         <StackPanel Visibility="{Binding ShowSponsor, Converter={StaticResource BoolToVisibility}}">
+                            <CheckBox Content="Grandfathered" IsChecked="{Binding IsGrandfathered}" Margin="0,0,0,10"
+                                      Visibility="{Binding ShowGrandfathered, Converter={StaticResource BoolToVisibility}}"
+                                      AutomationProperties.AutomationId="MemberGrandfatheredCheck" />
                             <TextBlock Text="Sponsor" Style="{StaticResource FieldLabel}" />
                             <ComboBox ItemsSource="{Binding Sponsors}" SelectedItem="{Binding SelectedSponsor}"
                                       DisplayMemberPath="Label" Margin="0,0,0,10"
                                       AutomationProperties.AutomationId="MemberSponsorCombo" />
+                            <TextBlock Text="Grandfathered Social members do not need a sponsor."
+                                       Style="{StaticResource PageSubtitle}" Margin="0,0,0,10"
+                                       Visibility="{Binding IsGrandfathered, Converter={StaticResource BoolToVisibility}}" />
                         </StackPanel>
                         <TextBlock Text="Notes" Style="{StaticResource FieldLabel}" />
                         <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" Height="70"

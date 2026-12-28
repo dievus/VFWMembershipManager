@@ -31,6 +31,8 @@ public class Member
     public string? BranchOfService { get; set; }
     public int? SponsorId { get; set; }
     public Member? Sponsor { get; set; }
+    public bool IsLifeMember { get; set; }
+    public bool IsGrandfathered { get; set; }
     public string? Notes { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
