@@ -1,0 +1,120 @@
+using MembershipManager.Data;
+using Microsoft.EntityFrameworkCore;
+
+namespace MembershipManager.Services;
+
+public sealed class AuthService
+{
+    private readonly string _databasePath;
+
+    public AuthService(string databasePath)
+    {
+        _databasePath = databasePath;
+    }
+
+    public bool HasUsers()
+    {
+        using var db = new MembershipDbContext(_databasePath);
+        return db.Users.Any();
+    }
+
+    public IReadOnlyList<UserAccount> ListUsers()
+    {
+        using var db = new MembershipDbContext(_databasePath);
+        return db.Users.AsNoTracking().OrderBy(u => u.DisplayName).ToList();
+    }
+
+    public UserAccount Register(string displayName, string username, string password)
+    {
+        displayName = displayName.Trim();
+        username = username.Trim();
+        ValidateCredentials(displayName, username, password);
+
+        using var db = new MembershipDbContext(_databasePath);
+        var normalized = username.ToLowerInvariant();
+        if (db.Users.Any(u => u.Username == normalized))
+        {
+            throw new InvalidOperationException("That username is already in use.");
+        }
+
+        var user = new UserAccount
+        {
+            DisplayName = displayName,
+            Username = normalized,
+            PasswordHash = PasswordHasher.Hash(password),
+            CreatedAt = DateTime.Now
+        };
+        db.Users.Add(user);
+        db.SaveChanges();
+        return user;
+    }
+
+    public UserAccount? Login(string username, string password)
+    {
+        using var db = new MembershipDbContext(_databasePath);
+        var normalized = username.Trim().ToLowerInvariant();
+        var user = db.Users.AsNoTracking().FirstOrDefault(u => u.Username == normalized);
+        if (user is null || !PasswordHasher.Verify(password, user.PasswordHash))
+        {
+            return null;
+        }
+
+        return user;
+    }
+
+    public void RemoveUser(int userId, int currentUserId)
+    {
+        using var db = new MembershipDbContext(_databasePath);
+        if (db.Users.Count() <= 1)
+        {
+            throw new InvalidOperationException("At least one officer account must remain.");
+        }
+
+        if (userId == currentUserId)
+        {
+            throw new InvalidOperationException("You cannot remove the account you are signed in with.");
+        }
+
+        var user = db.Users.FirstOrDefault(u => u.Id == userId)
+            ?? throw new InvalidOperationException("That officer account was not found.");
+        db.Users.Remove(user);
+        db.SaveChanges();
+    }
+
+    public void ChangePassword(int userId, string currentPassword, string newPassword)
+    {
+        if (string.IsNullOrWhiteSpace(newPassword) || newPassword.Length < 6)
+        {
+            throw new InvalidOperationException("The new password must be at least 6 characters.");
+        }
+
+        using var db = new MembershipDbContext(_databasePath);
+        var user = db.Users.FirstOrDefault(u => u.Id == userId)
+            ?? throw new InvalidOperationException("That officer account was not found.");
+        if (!PasswordHasher.Verify(currentPassword, user.PasswordHash))
+        {
+            throw new InvalidOperationException("The current password is incorrect.");
+        }
+
+        user.PasswordHash = PasswordHasher.Hash(newPassword);
+        db.SaveChanges();
+    }
+
+    private static void ValidateCredentials(string displayName, string username, string password)
+    {
+        if (string.IsNullOrWhiteSpace(displayName))
+        {
+            throw new InvalidOperationException("Enter the officer's name.");
+        }
+
+        if (string.IsNullOrWhiteSpace(username) || username.Length < 3)
+        {
+            throw new InvalidOperationException("Username must be at least 3 characters.");
+        }
+
+        if (string.IsNullOrWhiteSpace(password) || password.Length < 6)
+        {
+            throw new InvalidOperationException("Password must be at least 6 characters.");
+        }
+    }
+}

@@ -21,9 +21,12 @@ public partial class DashboardViewModel : ObservableObject
     [ObservableProperty] private int expiring30Count;
     [ObservableProperty] private int expiring60Count;
     [ObservableProperty] private int sponsorReviewCount;
+    [ObservableProperty] private decimal newMembershipRevenue;
+    [ObservableProperty] private decimal newMembershipRevenueThisYear;
+    [ObservableProperty] private int newMembershipCount;
     [ObservableProperty] private bool ratesUnset;
     [ObservableProperty] private ObservableCollection<TypeCountRow> byType = new();
-    [ObservableProperty] private ObservableCollection<MemberListItem> unpaid = new();
+    [ObservableProperty] private ObservableCollection<MemberListItem> lapsed = new();
     [ObservableProperty] private ObservableCollection<MemberListItem> expiring = new();
     [ObservableProperty] private ObservableCollection<MemberListItem> sponsorReview = new();
 
@@ -37,9 +40,12 @@ public partial class DashboardViewModel : ObservableObject
         Expiring30Count = summary.Expiring30Count;
         Expiring60Count = summary.Expiring60Count;
         SponsorReviewCount = summary.SponsorReviewCount;
+        NewMembershipRevenue = summary.NewMembershipRevenue;
+        NewMembershipRevenueThisYear = summary.NewMembershipRevenueThisYear;
+        NewMembershipCount = summary.NewMembershipCount;
         RatesUnset = summary.RatesUnset;
         ByType = new ObservableCollection<TypeCountRow>(summary.ByType);
-        Unpaid = new ObservableCollection<MemberListItem>(summary.Unpaid);
+        Lapsed = new ObservableCollection<MemberListItem>(summary.Lapsed);
         Expiring = new ObservableCollection<MemberListItem>(summary.Expiring);
         SponsorReview = new ObservableCollection<MemberListItem>(summary.SponsorReview);
     }

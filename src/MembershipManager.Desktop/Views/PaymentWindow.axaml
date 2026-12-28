@@ -1,0 +1,46 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MembershipManager.Views.PaymentWindow"
+        Title="Record payment"
+        Height="560" Width="520"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False">
+    <DockPanel Margin="20">
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" Classes="secondary" Command="{Binding CancelCommand}" />
+                <Button Content="Save payment" Classes="primary" Command="{Binding SaveCommand}" Margin="0"
+                        AutomationProperties.AutomationId="SavePaymentButton" />
+            </StackPanel>
+        </StackPanel>
+        <StackPanel>
+            <TextBlock Text="Record payment" Classes="pageTitle" />
+            <TextBlock Text="{Binding MemberLabel}" Classes="pageSubtitle" />
+            <TextBlock Text="Payment date" Classes="fieldLabel" />
+            <CalendarDatePicker SelectedDate="{Binding PaymentDate}" Margin="0,0,0,10" />
+            <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <TextBlock Text="{Binding RecommendedAmount, StringFormat=Recommended amount: {0}}" Margin="0,0,0,10" />
+            <Button Content="Recalculate from dues rules" Classes="secondary"
+                    Command="{Binding ResetQuoteCommand}" HorizontalAlignment="Left" Margin="0,0,0,10" />
+            <Grid ColumnDefinitions="*,12,*" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="Period start" Classes="fieldLabel" />
+                    <CalendarDatePicker SelectedDate="{Binding PeriodStart}" SelectedDateChanged="Period_Changed" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="Period end" Classes="fieldLabel" />
+                    <CalendarDatePicker SelectedDate="{Binding PeriodEnd}" SelectedDateChanged="Period_Changed" />
+                </StackPanel>
+            </Grid>
+            <TextBlock Text="Amount" Classes="fieldLabel" />
+            <TextBox Text="{Binding Amount}" Margin="0,0,0,10"
+                     TextChanged="Amount_Changed" AutomationProperties.AutomationId="PaymentAmount" />
+            <TextBlock Text="Method" Classes="fieldLabel" />
+            <ComboBox ItemsSource="{Binding MethodOptions}" SelectedItem="{Binding SelectedMethod}"
+                      Margin="0,0,0,10" />
+            <TextBlock Text="Notes" Classes="fieldLabel" />
+            <TextBox Text="{Binding Notes}" Height="60" TextWrapping="Wrap" AcceptsReturn="True" />
+        </StackPanel>
+    </DockPanel>
+</Window>

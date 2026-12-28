@@ -36,6 +36,8 @@ public static class DatabaseInitializer
         EnsureGrandfatheredColumn(db);
         EnsureGrandfatheredGrantedOnColumn(db);
         EnsureDuesUnpaidColumn(db);
+        EnsureAddedInAppColumn(db);
+        EnsureNewMembershipPaymentColumn(db);
         Directory.CreateDirectory(DatabasePaths.ApplicationsDirectory(databasePath));
         Seed(db);
         LapseExpired(db, DateTime.Today);
@@ -80,7 +82,23 @@ public static class DatabaseInitializer
     public static void EnsureDuesUnpaidColumn(MembershipDbContext db) =>
         EnsureMemberFlagColumn(db, "DuesUnpaid");
 
-    private static bool HasMemberColumn(MembershipDbContext db, string columnName)
+    public static void EnsureAddedInAppColumn(MembershipDbContext db) =>
+        EnsureMemberFlagColumn(db, "AddedInApp");
+
+    public static void EnsureNewMembershipPaymentColumn(MembershipDbContext db)
+    {
+        if (HasColumn(db, "Payments", "IsNewMembership"))
+        {
+            return;
+        }
+
+        db.Database.ExecuteSqlRaw("ALTER TABLE Payments ADD COLUMN IsNewMembership INTEGER NOT NULL DEFAULT 0;");
+    }
+
+    private static bool HasMemberColumn(MembershipDbContext db, string columnName) =>
+        HasColumn(db, "Members", columnName);
+
+    private static bool HasColumn(MembershipDbContext db, string tableName, string columnName)
     {
         var connection = db.Database.GetDbConnection();
         if (connection.State != System.Data.ConnectionState.Open)
@@ -89,7 +107,9 @@ public static class DatabaseInitializer
         }
 
         using var command = connection.CreateCommand();
-        command.CommandText = "PRAGMA table_info(Members);";
+        command.CommandText = tableName == "Payments"
+            ? "PRAGMA table_info(Payments);"
+            : "PRAGMA table_info(Members);";
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
@@ -119,6 +139,10 @@ public static class DatabaseInitializer
             else if (columnName == "DuesUnpaid")
             {
                 db.Database.ExecuteSqlRaw("ALTER TABLE Members ADD COLUMN DuesUnpaid INTEGER NOT NULL DEFAULT 0;");
+            }
+            else if (columnName == "AddedInApp")
+            {
+                db.Database.ExecuteSqlRaw("ALTER TABLE Members ADD COLUMN AddedInApp INTEGER NOT NULL DEFAULT 0;");
             }
         }
     }

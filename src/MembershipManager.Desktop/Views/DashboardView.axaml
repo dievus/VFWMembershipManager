@@ -1,0 +1,112 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="MembershipManager.Views.DashboardView">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <DockPanel Margin="0,0,0,8">
+                <Button DockPanel.Dock="Right" Content="Refresh" Classes="secondary"
+                        Command="{Binding RefreshCommand}" Margin="0" />
+                <StackPanel>
+                    <TextBlock Text="Dashboard" Classes="pageTitle" />
+                    <TextBlock Text="Membership counts, lapsed members, and upcoming expirations."
+                               Classes="pageSubtitle" />
+                </StackPanel>
+            </DockPanel>
+
+            <Border Classes="card" IsVisible="{Binding RatesUnset}"
+                    Background="#FFF6E4" Margin="0,0,0,12">
+                <TextBlock Text="Set the annual dues amounts in Settings before recording payments." TextWrapping="Wrap" />
+            </Border>
+
+            <WrapPanel>
+                <Border Classes="card" Width="190">
+                    <StackPanel>
+                        <TextBlock Text="Active" Classes="fieldLabel" />
+                        <TextBlock Text="{Binding ActiveCount}" FontSize="28" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="card" Width="190">
+                    <StackPanel>
+                        <TextBlock Text="Lapsed" Classes="fieldLabel" />
+                        <TextBlock Text="{Binding LapsedCount}" FontSize="28" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="card" Width="190">
+                    <StackPanel>
+                        <TextBlock Text="Unpaid" Classes="fieldLabel" />
+                        <TextBlock Text="{Binding UnpaidCount}" FontSize="28" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="card" Width="190">
+                    <StackPanel>
+                        <TextBlock Text="Expiring in 30 days" Classes="fieldLabel" />
+                        <TextBlock Text="{Binding Expiring30Count}" FontSize="28" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="card" Width="190">
+                    <StackPanel>
+                        <TextBlock Text="Expiring in 60 days" Classes="fieldLabel" />
+                        <TextBlock Text="{Binding Expiring60Count}" FontSize="28" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="card" Width="190">
+                    <StackPanel>
+                        <TextBlock Text="New memberships paid" Classes="fieldLabel" />
+                        <TextBlock Text="{Binding NewMembershipCount}" FontSize="28" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Border Classes="card" Width="190">
+                    <StackPanel>
+                        <TextBlock Text="This year" Classes="fieldLabel" />
+                        <TextBlock Text="{Binding NewMembershipRevenueThisYear, StringFormat={}{0:C}}" FontSize="28" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+
+            <Border Classes="card" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Counts by type" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <DataGrid ItemsSource="{Binding ByType}" Height="160">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Type" Binding="{Binding TypeName}" Width="180" />
+                            <DataGridTextColumn Header="Active" Binding="{Binding Active}" Width="90" />
+                            <DataGridTextColumn Header="Lapsed" Binding="{Binding Lapsed}" Width="90" />
+                            <DataGridTextColumn Header="Deceased" Binding="{Binding Deceased}" Width="100" />
+                            <DataGridTextColumn Header="Transferred" Binding="{Binding Transferred}" Width="110" />
+                            <DataGridTextColumn Header="Total" Binding="{Binding Total}" Width="80" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+
+            <Grid ColumnDefinitions="*,*">
+                <Border Classes="card">
+                    <StackPanel>
+                        <TextBlock Text="Lapsed members" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <DataGrid ItemsSource="{Binding Lapsed}" Height="220">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="First name" Binding="{Binding FirstName}" Width="120" />
+                                <DataGridTextColumn Header="Last name" Binding="{Binding LastName}" Width="140" />
+                                <DataGridTextColumn Header="Type" Binding="{Binding MembershipTypeName}" Width="140" />
+                                <DataGridTextColumn Header="Expired" Binding="{Binding PeriodEndLabel}" SortMemberPath="PeriodEnd" Width="120" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Classes="card">
+                    <StackPanel>
+                        <TextBlock Text="Expiring within 60 days" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <DataGrid ItemsSource="{Binding Expiring}" Height="220">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="First name" Binding="{Binding FirstName}" Width="120" />
+                                <DataGridTextColumn Header="Last name" Binding="{Binding LastName}" Width="140" />
+                                <DataGridTextColumn Header="Type" Binding="{Binding MembershipTypeName}" Width="140" />
+                                <DataGridTextColumn Header="Expires" Binding="{Binding PeriodEndLabel}" SortMemberPath="PeriodEnd" Width="120" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

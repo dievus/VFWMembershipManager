@@ -1,0 +1,78 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
+using MembershipManager.Data;
+using MembershipManager.Services;
+
+namespace MembershipManager;
+
+public partial class App : Application
+{
+    public override void Initialize()
+    {
+        AvaloniaXamlLoader.Load(this);
+    }
+
+    public override void OnFrameworkInitializationCompleted()
+    {
+        Dispatcher.UIThread.UnhandledException += async (_, args) =>
+        {
+            args.Handled = true;
+            await AppDialogs.AlertAsync(args.Exception.Message, "VFW Membership Manager");
+        };
+
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+        {
+            desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            _ = StartAsync(desktop);
+        }
+
+        base.OnFrameworkInitializationCompleted();
+    }
+
+    private static async Task StartAsync(IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        try
+        {
+            DatabaseInitializer.Initialize(DatabasePaths.DatabaseFile);
+            var services = new AppServices(DatabasePaths.DatabaseFile);
+            if (!await ShowLoginAsync(desktop, services))
+            {
+                desktop.Shutdown();
+                return;
+            }
+
+            var main = new MainWindow(services);
+            AppDialogs.Owner = main;
+            desktop.MainWindow = main;
+            main.Closed += (_, _) => desktop.Shutdown();
+            main.Show();
+        }
+        catch (Exception ex)
+        {
+            await AppDialogs.AlertAsync(ex.Message, "VFW Membership Manager");
+            desktop.Shutdown();
+        }
+    }
+
+    public static async Task<bool> ShowLoginAsync(IClassicDesktopStyleApplicationLifetime? desktop, AppServices services)
+    {
+        var login = new LoginWindow(services);
+        if (desktop is not null && desktop.MainWindow is null)
+        {
+            desktop.MainWindow = login;
+        }
+
+        AppDialogs.Owner = login;
+        login.Show();
+        var signedIn = await login.WaitForCloseAsync();
+        if (!signedIn)
+        {
+            login.Close();
+        }
+
+        return signedIn;
+    }
+}

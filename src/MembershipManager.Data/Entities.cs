@@ -35,6 +35,7 @@ public class Member
     public bool IsGrandfathered { get; set; }
     public DateTime? GrandfatheredGrantedOn { get; set; }
     public bool DuesUnpaid { get; set; }
+    public bool AddedInApp { get; set; }
     public string? Notes { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
@@ -75,6 +76,7 @@ public class Payment
     public DateTime PeriodEnd { get; set; }
     public string? Notes { get; set; }
     public string? RecordedBy { get; set; }
+    public bool IsNewMembership { get; set; }
     public DateTime CreatedAt { get; set; }
 }
 

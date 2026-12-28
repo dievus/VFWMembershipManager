@@ -1,6 +1,37 @@
 # VFW Membership Manager
 
-Windows desktop application for a local VFW post. Records stay on this computer in a SQLite database. Several officers can each have a login; every account has the same permissions.
+Desktop application for a local VFW post. Records stay on this computer in a SQLite database. Several officers can each have a login; every account has the same permissions.
+
+Windows uses the original WPF app. Linux and Mac use a separate desktop build with the same screens and records.
+
+## Download
+
+Get the latest files from the [GitHub releases](https://github.com/dievus/VFWMembershipManager/releases) page:
+
+- **Windows:** `MembershipManager.exe`
+- **Ubuntu or Debian:** `vfw-membership-manager_1.2.0_amd64.deb`
+- **Apple Silicon Mac:** `VFW-Membership-Manager-osx-arm64.zip`
+- **Intel Mac:** `VFW-Membership-Manager-osx-x64.zip`
+
+These builds are self-contained. The computer does not need a separate .NET install. Existing records stay on that computer.
+
+### Windows
+
+Download `MembershipManager.exe` and run it. If Windows SmartScreen asks, choose More info, then Run anyway.
+
+### Ubuntu or Debian
+
+```bash
+sudo apt install ./vfw-membership-manager_1.2.0_amd64.deb
+```
+
+The app then appears as VFW Membership Manager. The Linux desktop needs the usual X11 libraries, including `libx11-6`, `libice6`, `libsm6`, and `libfontconfig1`.
+
+### Mac
+
+Unzip the matching file for Apple Silicon or Intel, then copy the `.app` to Applications. These builds are unsigned. The first time, right-click the app and choose Open. If macOS blocks the binary, run `chmod +x` on `Contents/MacOS/MembershipManager` inside the app.
+
+On first launch of a new install, create the first officer account. Then open Settings and enter the post name and dues amounts.
 
 ## Membership types
 
@@ -16,32 +47,74 @@ Officers set the annual amount for each type in Settings. They also set the pror
 - Associate and Social: calendar year from 1 January through 31 December. A payment after the cutoff uses the saved proration charge for the rest of that year.
 - VFW Post and Auxiliary: full annual fee for a 12-month period from the signup or renewal date, unless proration is turned on for those types.
 - Active members show as paid until the membership period ends, unless dues are marked unpaid. Lapsed, deceased, and transferred members are not paid.
+- The dashboard shows new memberships paid and this year's new-membership revenue from the first dues payment of a member added in the app. Renewals and payments imported with the existing roster are not included.
 
 ## Run from source
 
 Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), then from this folder:
 
+Windows:
+
 ```powershell
 dotnet run --project src/MembershipManager/MembershipManager.csproj
 ```
 
-On first launch, create the first officer account. Then open Settings and enter the post name and dues amounts.
+Linux or Mac:
 
-## Publish a Windows app
-
-```powershell
-dotnet publish src/MembershipManager/MembershipManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
+```bash
+dotnet run --project src/MembershipManager.Desktop/MembershipManager.Desktop.csproj
 ```
 
-Run `publish\MembershipManager.exe` on the post computer. The published app does not need a separate .NET install.
+On first launch, create the first officer account. Then open Settings and enter the post name and dues amounts.
+
+## Publish from source
+
+Build every platform from Windows with:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/publish.ps1
+```
+
+That writes:
+
+- `publish\MembershipManager.exe` and `publish\win-x64\` for Windows
+- `publish\linux-x64\` and `publish\vfw-membership-manager_1.2.0_amd64.deb` for Ubuntu/Debian
+- `publish\VFW Membership Manager-osx-arm64.app` for Apple Silicon Macs
+- `publish\VFW Membership Manager-osx-x64.app` for Intel Macs
+
+The published apps do not need a separate .NET install.
+
+### Windows
+
+```powershell
+dotnet publish src/MembershipManager/MembershipManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+```
+
+Run `publish\MembershipManager.exe` on the post computer.
+
+### Ubuntu or Debian
+
+Install the `.deb`:
+
+```bash
+sudo apt install ./vfw-membership-manager_1.2.0_amd64.deb
+```
+
+Or run the binary in `publish/linux-x64/MembershipManager`. The Linux desktop needs the usual X11 libraries, including `libx11-6`, `libice6`, `libsm6`, and `libfontconfig1`.
+
+### Mac
+
+Copy the matching `.app` for Apple Silicon or Intel. These builds are unsigned. The first time, right-click the app and choose Open. If macOS blocks the binary, run `chmod +x` on `Contents/MacOS/MembershipManager`.
 
 ## Data location and backup
 
 The database file is:
 
-`%LocalAppData%\VfwMembershipManager\membership.db`
+- Windows: `%LocalAppData%\VfwMembershipManager\membership.db`
+- Linux: `~/.local/share/VfwMembershipManager/membership.db`
+- Mac: `~/Library/Application Support/VfwMembershipManager/membership.db`
 
-Application scans are stored beside it in `%LocalAppData%\VfwMembershipManager\applications`.
+Application scans are stored beside the database in an `applications` folder.
 
 Use **Import / Export → Back up database** to copy the database and the application files. Restore replaces the current database and, when the backup includes them, the application scans. Export members and payments to CSV or Excel for a spreadsheet copy.
 

@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="MembershipManager.Views.ImportExportView">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <TextBlock Text="Import / Export" Classes="pageTitle" />
+            <TextBlock Text="Move roster and payment files in or out, and keep a backup of the local database and application scans."
+                       Classes="pageSubtitle" />
+
+            <Border Classes="card" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Members" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <WrapPanel>
+                        <Button Content="Export CSV" Classes="secondary" Command="{Binding ExportMembersCsvCommand}" Margin="0,0,8,8" />
+                        <Button Content="Export Excel" Classes="secondary" Command="{Binding ExportMembersExcelCommand}" Margin="0,0,8,8" />
+                        <Button Content="Import CSV or Excel" Classes="primary" Command="{Binding ImportMembersCommand}" Margin="0,0,8,8"
+                                AutomationProperties.AutomationId="ImportMembersButton" />
+                        <Button Content="CSV template" Classes="secondary" Command="{Binding MemberTemplateCsvCommand}" Margin="0,0,8,8" />
+                        <Button Content="Excel template" Classes="secondary" Command="{Binding MemberTemplateExcelCommand}" Margin="0,0,8,8" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Payments" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <WrapPanel>
+                        <Button Content="Export CSV" Classes="secondary" Command="{Binding ExportPaymentsCsvCommand}" Margin="0,0,8,8" />
+                        <Button Content="Export Excel" Classes="secondary" Command="{Binding ExportPaymentsExcelCommand}" Margin="0,0,8,8" />
+                        <Button Content="Import CSV or Excel" Classes="primary" Command="{Binding ImportPaymentsCommand}" Margin="0,0,8,8" />
+                        <Button Content="CSV template" Classes="secondary" Command="{Binding PaymentTemplateCsvCommand}" Margin="0,0,8,8" />
+                        <Button Content="Excel template" Classes="secondary" Command="{Binding PaymentTemplateExcelCommand}" Margin="0,0,8,8" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Database and application backup" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <TextBlock Text="{Binding DatabasePath}" Classes="pageSubtitle" />
+                    <WrapPanel>
+                        <Button Content="Back up database" Classes="primary" Command="{Binding BackupCommand}" Margin="0,0,8,8"
+                                AutomationProperties.AutomationId="BackupButton" />
+                        <Button Content="Restore backup" Classes="danger" Command="{Binding RestoreCommand}" Margin="0,0,8,8" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <TextBox Text="{Binding ErrorDetails}" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True"
+                     Height="160" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

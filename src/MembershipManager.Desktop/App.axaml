@@ -1,0 +1,56 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="using:MembershipManager.Converters"
+             xmlns:vm="using:MembershipManager.ViewModels"
+             xmlns:views="using:MembershipManager.Views"
+             x:Class="MembershipManager.App"
+             RequestedThemeVariant="Light">
+    <Application.Resources>
+        <ResourceDictionary>
+            <Color x:Key="NavyColor">#1B365D</Color>
+            <Color x:Key="NavyDarkColor">#12243F</Color>
+            <Color x:Key="GoldColor">#C4A35A</Color>
+            <Color x:Key="CreamColor">#F6F3EC</Color>
+            <Color x:Key="InkColor">#1C2430</Color>
+            <Color x:Key="MutedColor">#5C6B7A</Color>
+            <Color x:Key="DangerColor">#8C2F2F</Color>
+            <Color x:Key="OkColor">#1F6B4A</Color>
+            <Color x:Key="LineColor">#E2D9C8</Color>
+            <SolidColorBrush x:Key="NavyBrush" Color="{StaticResource NavyColor}" />
+            <SolidColorBrush x:Key="NavyDarkBrush" Color="{StaticResource NavyDarkColor}" />
+            <SolidColorBrush x:Key="GoldBrush" Color="{StaticResource GoldColor}" />
+            <SolidColorBrush x:Key="CreamBrush" Color="{StaticResource CreamColor}" />
+            <SolidColorBrush x:Key="InkBrush" Color="{StaticResource InkColor}" />
+            <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}" />
+            <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
+            <SolidColorBrush x:Key="OkBrush" Color="{StaticResource OkColor}" />
+            <SolidColorBrush x:Key="LineBrush" Color="{StaticResource LineColor}" />
+            <SolidColorBrush x:Key="WhiteBrush" Color="White" />
+            <conv:BoolToVisibleConverter x:Key="BoolToVisible" />
+            <conv:InvertBoolConverter x:Key="InvertBool" />
+            <conv:StringEqualsConverter x:Key="StringEquals" />
+        </ResourceDictionary>
+    </Application.Resources>
+    <Application.Styles>
+        <FluentTheme />
+        <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml" />
+        <StyleInclude Source="avares://MembershipManager/Themes/AppStyles.axaml" />
+    </Application.Styles>
+    <Application.DataTemplates>
+        <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
+            <views:DashboardView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:MembersViewModel}">
+            <views:MembersView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ReportsViewModel}">
+            <views:ReportsView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ImportExportViewModel}">
+            <views:ImportExportView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+            <views:SettingsView />
+        </DataTemplate>
+    </Application.DataTemplates>
+</Application>

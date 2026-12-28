@@ -362,17 +362,21 @@ public sealed class OptionItem<T>
 public sealed class PaymentRow
 {
     public string Date { get; init; } = string.Empty;
+    public DateTime PaymentDate { get; init; }
     public string Amount { get; init; } = string.Empty;
     public string Method { get; init; } = string.Empty;
     public string Period { get; init; } = string.Empty;
+    public DateTime PeriodStart { get; init; }
     public string Notes { get; init; } = string.Empty;
 
     public static PaymentRow From(Payment payment) => new()
     {
         Date = payment.PaymentDate.ToString("MMM d, yyyy"),
+        PaymentDate = payment.PaymentDate,
         Amount = payment.Amount.ToString("C"),
         Method = MembershipLabels.MethodName(payment.Method),
         Period = $"{payment.PeriodStart:MMM d, yyyy} – {payment.PeriodEnd:MMM d, yyyy}",
+        PeriodStart = payment.PeriodStart,
         Notes = payment.Notes ?? string.Empty
     };
 }

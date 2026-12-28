@@ -1,0 +1,47 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="MembershipManager.Views.MembersView">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="Members" Classes="pageTitle" />
+            <TextBlock Text="Search and maintain the post roster. Social members need an active Post, Auxiliary, or Associate sponsor unless they are grandfathered. Grandfathered Social members must renew by June 30 or that status is removed. Post and Auxiliary members can be marked as life members."
+                       Classes="pageSubtitle" />
+            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+                <Grid ColumnDefinitions="*,160,150,130" Margin="0,0,12,0">
+                    <TextBox Text="{Binding SearchText}" Margin="0,0,8,0"
+                             AutomationProperties.AutomationId="MemberSearchBox" />
+                    <ComboBox Grid.Column="1" ItemsSource="{Binding TypeFilters}" SelectedItem="{Binding SelectedType}" Margin="0,0,8,0" />
+                    <ComboBox Grid.Column="2" ItemsSource="{Binding StatusFilters}" SelectedItem="{Binding SelectedStatus}" Margin="0,0,8,0" />
+                    <ComboBox Grid.Column="3" ItemsSource="{Binding PaidFilters}" SelectedItem="{Binding SelectedPaid}" />
+                </Grid>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="Add member" Classes="primary" Click="Add_Click"
+                            AutomationProperties.AutomationId="AddMemberButton" />
+                    <Button Content="Edit" Classes="secondary" Click="Edit_Click"
+                            AutomationProperties.AutomationId="EditMemberButton" />
+                    <Button Content="Record payment" Classes="secondary" Click="Payment_Click"
+                            AutomationProperties.AutomationId="RecordPaymentButton" />
+                    <Button Content="Delete" Classes="danger" Click="Delete_Click" Margin="0"
+                            AutomationProperties.AutomationId="DeleteMemberButton" />
+                </StackPanel>
+            </Grid>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding StatusMessage}" Classes="pageSubtitle" Margin="0,8,0,0" />
+        <DataGrid ItemsSource="{Binding Members}" SelectedItem="{Binding SelectedMember}"
+                  DoubleTapped="Grid_DoubleTapped" AutomationProperties.AutomationId="MembersGrid"
+                  HorizontalScrollBarVisibility="Auto">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Number" Binding="{Binding LocalMemberNumber}" Width="130" MinWidth="130" />
+                <DataGridTextColumn Header="First name" Binding="{Binding FirstName}" Width="140" MinWidth="140" />
+                <DataGridTextColumn Header="Last name" Binding="{Binding LastName}" Width="160" MinWidth="160" />
+                <DataGridTextColumn Header="Type" Binding="{Binding TypeName}" Width="190" MinWidth="190" />
+                <DataGridTextColumn Header="Status" Binding="{Binding StatusName}" Width="90" MinWidth="90" />
+                <DataGridTextColumn Header="Dues" Binding="{Binding PaidLabel}" Width="80" MinWidth="80" />
+                <DataGridTextColumn Header="Period" Binding="{Binding PeriodLabel}" SortMemberPath="PeriodStart" Width="230" MinWidth="230" />
+                <DataGridTextColumn Header="Phone" Binding="{Binding Phone}" Width="140" MinWidth="140" />
+                <DataGridTextColumn Header="Sponsor" Binding="{Binding SponsorName}" Width="160" MinWidth="160" />
+                <DataGridTextColumn Header="Application" Binding="{Binding ApplicationLabel}" Width="110" MinWidth="110" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

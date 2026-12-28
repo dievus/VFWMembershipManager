@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="MembershipManager.Views.ReportsView">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="Reports" Classes="pageTitle" />
+            <TextBlock Text="Print or export the current roster, counts, unpaid dues, and memberships that expire soon."
+                       Classes="pageSubtitle" />
+            <DockPanel Margin="0,0,0,12">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button Content="Print" Classes="primary" Command="{Binding PrintCommand}" />
+                    <Button Content="Export CSV" Classes="secondary" Command="{Binding ExportCsvCommand}" />
+                    <Button Content="Export Excel" Classes="secondary" Command="{Binding ExportExcelCommand}" Margin="0" />
+                </StackPanel>
+                <ComboBox Width="280" HorizontalAlignment="Left" ItemsSource="{Binding ReportOptions}"
+                          SelectedItem="{Binding SelectedReport}"
+                          AutomationProperties.AutomationId="ReportCombo" />
+            </DockPanel>
+            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,0,8" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding StatusMessage}" Classes="pageSubtitle" Margin="0,8,0,0" />
+        <DataGrid x:Name="ReportsGrid" ItemsSource="{Binding Rows}" AutoGenerateColumns="False"
+                  AutomationProperties.AutomationId="ReportsGrid"
+                  HorizontalScrollBarVisibility="Auto" />
+    </DockPanel>
+</UserControl>

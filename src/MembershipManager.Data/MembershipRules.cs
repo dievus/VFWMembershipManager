@@ -122,6 +122,9 @@ public static class MembershipRules
     public static bool TryParseDuesPaid(string? value, out bool duesPaid) =>
         TryParseYesNo(value, "paid", out duesPaid);
 
+    public static bool CountsAsNewMembershipRevenue(bool addedInApp, int priorPaymentCount) =>
+        addedInApp && priorPaymentCount == 0;
+
     public static bool IsExpiring(DateTime periodEnd, bool isPaid, DateTime today, int withinDays, bool isLifeMember = false)
     {
         if (isLifeMember)

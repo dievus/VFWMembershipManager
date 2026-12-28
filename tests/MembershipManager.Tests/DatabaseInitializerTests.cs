@@ -49,6 +49,7 @@ public class DatabaseInitializerTests
                 Assert.False(db.Members.Single().IsLifeMember);
                 Assert.False(db.Members.Single().IsGrandfathered);
                 Assert.False(db.Members.Single().DuesUnpaid);
+                Assert.False(db.Members.Single().AddedInApp);
                 Assert.Null(db.Members.Single().GrandfatheredGrantedOn);
             }
         }
@@ -192,6 +193,60 @@ public class DatabaseInitializerTests
                 Assert.Equal(ProrationChargeMode.Percent, proration.ChargeMode);
                 Assert.Equal(25m, proration.Percent);
             }
+        }
+        finally
+        {
+            DatabaseInitializer.ReleaseConnections();
+            var applications = DatabasePaths.ApplicationsDirectory(path);
+            if (Directory.Exists(applications))
+            {
+                Directory.Delete(applications, recursive: true);
+            }
+
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
+    [Fact]
+    public void Initialize_AddsNewMembershipRevenueColumns()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"vfw-test-{Guid.NewGuid():N}.db");
+        try
+        {
+            DatabaseInitializer.Initialize(path);
+            using var db = new MembershipDbContext(path);
+            var member = new Member
+            {
+                LocalMemberNumber = "M-0001",
+                FirstName = "Pat",
+                LastName = "Lee",
+                Type = MembershipType.Associate,
+                Status = MemberStatus.Active,
+                JoinDate = new DateTime(2026, 1, 15),
+                PeriodStart = new DateTime(2026, 1, 1),
+                PeriodEnd = new DateTime(2026, 12, 31),
+                CreatedAt = DateTime.Now,
+                UpdatedAt = DateTime.Now
+            };
+            db.Members.Add(member);
+            db.SaveChanges();
+            db.Payments.Add(new Payment
+            {
+                MemberId = member.Id,
+                PaymentDate = DateTime.Today,
+                Amount = 25m,
+                Method = PaymentMethod.Cash,
+                PeriodStart = member.PeriodStart,
+                PeriodEnd = member.PeriodEnd,
+                CreatedAt = DateTime.Now
+            });
+            db.SaveChanges();
+
+            Assert.False(db.Members.Single().AddedInApp);
+            Assert.False(db.Payments.Single().IsNewMembership);
         }
         finally
         {

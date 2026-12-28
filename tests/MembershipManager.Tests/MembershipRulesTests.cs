@@ -181,6 +181,16 @@ public class MembershipRulesTests
         Assert.False(MembershipRules.ShouldRemoveGrandfathered(member, new DateTime(2026, 12, 28)));
     }
 
+    [Theory]
+    [InlineData(true, 0, true)]
+    [InlineData(true, 1, false)]
+    [InlineData(false, 0, false)]
+    [InlineData(false, 2, false)]
+    public void NewMembershipRevenue_CountsOnlyFirstPaymentForMembersAddedInApp(bool addedInApp, int priorPayments, bool expected)
+    {
+        Assert.Equal(expected, MembershipRules.CountsAsNewMembershipRevenue(addedInApp, priorPayments));
+    }
+
     private static Member GrandfatheredSocial(DateTime grantedOn, DateTime periodStart, DateTime periodEnd) => new()
     {
         Type = MembershipType.Social,

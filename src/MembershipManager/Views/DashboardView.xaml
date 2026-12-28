@@ -8,7 +8,7 @@
                         Command="{Binding RefreshCommand}" Margin="0" />
                 <StackPanel>
                     <TextBlock Text="Dashboard" Style="{StaticResource PageTitle}" />
-                    <TextBlock Text="Membership counts, unpaid dues, and upcoming expirations."
+                    <TextBlock Text="Membership counts, lapsed members, and upcoming expirations."
                                Style="{StaticResource PageSubtitle}" />
                 </StackPanel>
             </DockPanel>
@@ -19,34 +19,46 @@
             </Border>
 
             <WrapPanel>
-                <Border Style="{StaticResource CardBorder}" Width="170">
+                <Border Style="{StaticResource CardBorder}" Width="190">
                     <StackPanel>
                         <TextBlock Text="Active" Style="{StaticResource FieldLabel}" />
                         <TextBlock Text="{Binding ActiveCount}" FontSize="28" FontWeight="SemiBold" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource CardBorder}" Width="170">
+                <Border Style="{StaticResource CardBorder}" Width="190">
                     <StackPanel>
                         <TextBlock Text="Lapsed" Style="{StaticResource FieldLabel}" />
                         <TextBlock Text="{Binding LapsedCount}" FontSize="28" FontWeight="SemiBold" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource CardBorder}" Width="170">
+                <Border Style="{StaticResource CardBorder}" Width="190">
                     <StackPanel>
                         <TextBlock Text="Unpaid" Style="{StaticResource FieldLabel}" />
                         <TextBlock Text="{Binding UnpaidCount}" FontSize="28" FontWeight="SemiBold" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource CardBorder}" Width="170">
+                <Border Style="{StaticResource CardBorder}" Width="190">
                     <StackPanel>
                         <TextBlock Text="Expiring in 30 days" Style="{StaticResource FieldLabel}" />
                         <TextBlock Text="{Binding Expiring30Count}" FontSize="28" FontWeight="SemiBold" />
                     </StackPanel>
                 </Border>
-                <Border Style="{StaticResource CardBorder}" Width="170">
+                <Border Style="{StaticResource CardBorder}" Width="190">
                     <StackPanel>
                         <TextBlock Text="Expiring in 60 days" Style="{StaticResource FieldLabel}" />
                         <TextBlock Text="{Binding Expiring60Count}" FontSize="28" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardBorder}" Width="190">
+                    <StackPanel>
+                        <TextBlock Text="New memberships paid" Style="{StaticResource FieldLabel}" />
+                        <TextBlock Text="{Binding NewMembershipCount}" FontSize="28" FontWeight="SemiBold" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardBorder}" Width="190">
+                    <StackPanel>
+                        <TextBlock Text="This year" Style="{StaticResource FieldLabel}" />
+                        <TextBlock Text="{Binding NewMembershipRevenueThisYear, StringFormat={}{0:C}}" FontSize="28" FontWeight="SemiBold" />
                     </StackPanel>
                 </Border>
             </WrapPanel>
@@ -74,12 +86,13 @@
                 </Grid.ColumnDefinitions>
                 <Border Style="{StaticResource CardBorder}">
                     <StackPanel>
-                        <TextBlock Text="Unpaid active members" FontWeight="SemiBold" Margin="0,0,0,8" />
-                        <DataGrid ItemsSource="{Binding Unpaid}" Height="220">
+                        <TextBlock Text="Lapsed members" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <DataGrid ItemsSource="{Binding Lapsed}" Height="220">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Name" Binding="{Binding FullName}" Width="180" />
-                                <DataGridTextColumn Header="Type" Binding="{Binding TypeName}" Width="170" />
-                                <DataGridTextColumn Header="Expires" Binding="{Binding PeriodEndLabel}" Width="120" />
+                                <DataGridTextColumn Header="First name" Binding="{Binding FirstName}" Width="120" />
+                                <DataGridTextColumn Header="Last name" Binding="{Binding LastName}" Width="140" />
+                                <DataGridTextColumn Header="Type" Binding="{Binding MembershipTypeName}" Width="140" />
+                                <DataGridTextColumn Header="Expired" Binding="{Binding PeriodEndLabel}" SortMemberPath="PeriodEnd" Width="120" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>
@@ -89,8 +102,10 @@
                         <TextBlock Text="Expiring within 60 days" FontWeight="SemiBold" Margin="0,0,0,8" />
                         <DataGrid ItemsSource="{Binding Expiring}" Height="220">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="Name" Binding="{Binding FullName}" Width="180" />
-                                <DataGridTextColumn Header="Expires" Binding="{Binding PeriodEndLabel}" Width="120" />
+                                <DataGridTextColumn Header="First name" Binding="{Binding FirstName}" Width="120" />
+                                <DataGridTextColumn Header="Last name" Binding="{Binding LastName}" Width="140" />
+                                <DataGridTextColumn Header="Type" Binding="{Binding MembershipTypeName}" Width="140" />
+                                <DataGridTextColumn Header="Expires" Binding="{Binding PeriodEndLabel}" SortMemberPath="PeriodEnd" Width="120" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>

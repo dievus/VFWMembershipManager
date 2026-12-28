@@ -1,0 +1,161 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MembershipManager.Views.MemberEditorWindow"
+        Title="{Binding Title}"
+        Height="760" Width="860"
+        WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="20">
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" Margin="0,0,0,8" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" Classes="secondary" Command="{Binding CancelCommand}" />
+                <Button Content="Save" Classes="primary" Command="{Binding SaveCommand}" Margin="0"
+                        AutomationProperties.AutomationId="SaveMemberButton" />
+            </StackPanel>
+        </StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="{Binding Title}" Classes="pageTitle" />
+                <TextBlock Text="{Binding LocalMemberNumber}" Classes="pageSubtitle" />
+                <Grid ColumnDefinitions="*,16,*">
+                    <StackPanel>
+                        <TextBlock Text="First name" Classes="fieldLabel" />
+                        <TextBox Text="{Binding FirstName}" Margin="0,0,0,10"
+                                 AutomationProperties.AutomationId="MemberFirstName" />
+                        <TextBlock Text="Last name" Classes="fieldLabel" />
+                        <TextBox Text="{Binding LastName}" Margin="0,0,0,10"
+                                 AutomationProperties.AutomationId="MemberLastName" />
+                        <TextBlock Text="Membership type" Classes="fieldLabel" />
+                        <ComboBox ItemsSource="{Binding TypeOptions}" SelectedItem="{Binding SelectedType}"
+                                  Margin="0,0,0,10"
+                                  AutomationProperties.AutomationId="MemberTypeCombo" />
+                        <CheckBox Content="Life member" IsChecked="{Binding IsLifeMember}" Margin="0,0,0,10"
+                                  IsVisible="{Binding ShowLifeMember}"
+                                  AutomationProperties.AutomationId="MemberLifeMemberCheck" />
+                        <TextBlock Text="Status" Classes="fieldLabel" />
+                        <ComboBox ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatus}"
+                                  Margin="0,0,0,10" />
+                        <TextBlock Text="Join date" Classes="fieldLabel" />
+                        <CalendarDatePicker SelectedDate="{Binding JoinDate}" Margin="0,0,0,10" />
+                        <TextBlock Text="Period start" Classes="fieldLabel" />
+                        <CalendarDatePicker SelectedDate="{Binding PeriodStart}" Margin="0,0,0,10"
+                                            SelectedDateChanged="Period_Changed" />
+                        <TextBlock Text="Period end" Classes="fieldLabel" />
+                        <CalendarDatePicker SelectedDate="{Binding PeriodEnd}" Margin="0,0,0,10"
+                                            SelectedDateChanged="Period_Changed" />
+                        <Button Content="Use current membership period" Classes="secondary"
+                                Command="{Binding UseCurrentPeriodCommand}" HorizontalAlignment="Left" Margin="0,0,0,10" />
+                        <TextBlock Text="{Binding DuesHint}" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <StackPanel IsVisible="{Binding ShowNationalNumber}">
+                            <TextBlock Text="National member number" Classes="fieldLabel" />
+                            <TextBox Text="{Binding NationalMemberNumber}" Margin="0,0,0,10" />
+                        </StackPanel>
+                        <TextBlock Text="Street address" Classes="fieldLabel" />
+                        <TextBox Text="{Binding StreetAddress}" Margin="0,0,0,10" />
+                        <TextBlock Text="City" Classes="fieldLabel" />
+                        <TextBox Text="{Binding City}" Margin="0,0,0,10" />
+                        <Grid ColumnDefinitions="*,12,*" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="State" Classes="fieldLabel" />
+                                <TextBox Text="{Binding State}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="ZIP" Classes="fieldLabel" />
+                                <TextBox Text="{Binding PostalCode}" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="Phone" Classes="fieldLabel" />
+                        <TextBox Text="{Binding Phone}" Margin="0,0,0,10" />
+                        <TextBlock Text="Email" Classes="fieldLabel" />
+                        <TextBox Text="{Binding Email}" Margin="0,0,0,10" />
+                        <TextBlock Text="Date of birth" Classes="fieldLabel" />
+                        <CalendarDatePicker SelectedDate="{Binding DateOfBirth}" Margin="0,0,0,10" />
+                        <StackPanel IsVisible="{Binding ShowBranch}">
+                            <TextBlock Text="Branch of service" Classes="fieldLabel" />
+                            <TextBox Text="{Binding BranchOfService}" Margin="0,0,0,10" />
+                        </StackPanel>
+                        <StackPanel IsVisible="{Binding ShowSponsor}">
+                            <CheckBox Content="Grandfathered" IsChecked="{Binding IsGrandfathered}" Margin="0,0,0,10"
+                                      IsVisible="{Binding ShowGrandfathered}"
+                                      AutomationProperties.AutomationId="MemberGrandfatheredCheck" />
+                            <TextBlock Text="Sponsor" Classes="fieldLabel" />
+                            <ComboBox ItemsSource="{Binding Sponsors}" SelectedItem="{Binding SelectedSponsor}"
+                                      Margin="0,0,0,10"
+                                      AutomationProperties.AutomationId="MemberSponsorCombo" />
+                            <TextBlock Text="Grandfathered Social members do not need a sponsor. This status is removed after June 30 if the member has not renewed for that calendar year."
+                                       Classes="pageSubtitle" Margin="0,0,0,10"
+                                       IsVisible="{Binding IsGrandfathered}" />
+                        </StackPanel>
+                        <TextBlock Text="Notes" Classes="fieldLabel" />
+                        <TextBox Text="{Binding Notes}" Height="70"
+                                 TextWrapping="Wrap" AcceptsReturn="True" Margin="0,0,0,10" />
+                    </StackPanel>
+                </Grid>
+
+                <Border Classes="card" Margin="0,8,0,0">
+                    <StackPanel>
+                        <TextBlock Text="Application" FontWeight="SemiBold" Margin="0,0,0,4" />
+                        <TextBlock Text="Attach a PDF, photo, or scan of the membership application. JPG, PNG, TIFF, and similar files are accepted. Files are stored when you save."
+                                   Classes="pageSubtitle" Margin="0,0,0,8" />
+                        <ListBox ItemsSource="{Binding Applications}" SelectedItem="{Binding SelectedApplication}"
+                                 Height="90" Margin="0,0,0,8"
+                                 AutomationProperties.AutomationId="ApplicationList">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock>
+                                        <Run Text="{Binding DisplayName, Mode=OneWay}" />
+                                        <Run Text=" — " />
+                                        <Run Text="{Binding StatusLabel, Mode=OneWay}" Foreground="{StaticResource MutedBrush}" />
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Attach application" Classes="primary"
+                                    Command="{Binding AttachApplicationCommand}"
+                                    AutomationProperties.AutomationId="AttachApplicationButton" />
+                            <Button Content="Open" Classes="secondary"
+                                    Command="{Binding OpenApplicationCommand}" />
+                            <Button Content="Remove" Classes="danger"
+                                    Command="{Binding RemoveApplicationCommand}" Margin="0" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="card" Margin="0,8,0,0" IsVisible="{Binding IsNew}">
+                    <StackPanel>
+                        <CheckBox Content="Record dues payment for this period" IsChecked="{Binding RecordOpeningPayment}"
+                                  AutomationProperties.AutomationId="RecordOpeningPayment" />
+                        <Grid ColumnDefinitions="140,12,*" Margin="0,10,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Amount" Classes="fieldLabel" />
+                                <TextBox Text="{Binding OpeningAmount}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Method" Classes="fieldLabel" />
+                                <ComboBox ItemsSource="{Binding MethodOptions}" SelectedItem="{Binding SelectedMethod}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Classes="card" Margin="0,8,0,0" IsVisible="{Binding IsNew, Converter={StaticResource InvertBool}}">
+                    <StackPanel>
+                        <TextBlock Text="Payment history" FontWeight="SemiBold" Margin="0,0,0,8" />
+                        <DataGrid ItemsSource="{Binding Payments}" Height="140">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Date" Binding="{Binding Date}" SortMemberPath="PaymentDate" Width="110" />
+                                <DataGridTextColumn Header="Amount" Binding="{Binding Amount}" Width="90" />
+                                <DataGridTextColumn Header="Method" Binding="{Binding Method}" Width="80" />
+                                <DataGridTextColumn Header="Period" Binding="{Binding Period}" SortMemberPath="PeriodStart" Width="*" />
+                                <DataGridTextColumn Header="Notes" Binding="{Binding Notes}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>

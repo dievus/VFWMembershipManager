@@ -55,6 +55,7 @@ public sealed class PaymentService
         using var db = new MembershipDbContext(_databasePath);
         var member = db.Members.FirstOrDefault(m => m.Id == memberId)
             ?? throw new InvalidOperationException("That member was not found.");
+        var priorPaymentCount = db.Payments.Count(p => p.MemberId == memberId);
 
         var payment = new Payment
         {
@@ -66,6 +67,7 @@ public sealed class PaymentService
             PeriodEnd = periodEnd.Date,
             Notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim(),
             RecordedBy = recordedBy,
+            IsNewMembership = MembershipRules.CountsAsNewMembershipRevenue(member.AddedInApp, priorPaymentCount),
             CreatedAt = DateTime.Now
         };
         db.Payments.Add(payment);

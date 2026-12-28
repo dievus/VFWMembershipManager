@@ -1,0 +1,37 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="MembershipManager.LoginWindow"
+        Title="VFW Membership Manager"
+        Height="560" Width="480"
+        WindowStartupLocation="CenterScreen"
+        CanResize="False">
+    <Grid Margin="32" RowDefinitions="Auto,*,Auto">
+        <StackPanel>
+            <TextBlock Text="VFW Membership Manager" FontSize="22" FontWeight="SemiBold" />
+            <TextBlock Text="{Binding Title}" FontSize="16" Margin="0,16,0,4" />
+            <TextBlock Text="{Binding Subtitle}" Classes="pageSubtitle" />
+        </StackPanel>
+        <StackPanel Grid.Row="1">
+            <StackPanel IsVisible="{Binding IsSetup}">
+                <TextBlock Text="Officer name" Classes="fieldLabel" />
+                <TextBox Text="{Binding DisplayName}" Margin="0,0,0,12"
+                         AutomationProperties.AutomationId="SetupDisplayName" />
+            </StackPanel>
+            <TextBlock Text="Username" Classes="fieldLabel" />
+            <TextBox Text="{Binding Username}" Margin="0,0,0,12"
+                     AutomationProperties.AutomationId="LoginUsername" />
+            <TextBlock Text="Password" Classes="fieldLabel" />
+            <TextBox Text="{Binding Password}" PasswordChar="*" Margin="0,0,0,12"
+                     AutomationProperties.AutomationId="LoginPassword" />
+            <StackPanel IsVisible="{Binding IsSetup}">
+                <TextBlock Text="Confirm password" Classes="fieldLabel" />
+                <TextBox Text="{Binding ConfirmPassword}" PasswordChar="*" Margin="0,0,0,12"
+                         AutomationProperties.AutomationId="SetupConfirmPassword" />
+            </StackPanel>
+            <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" />
+        </StackPanel>
+        <Button Grid.Row="2" Content="{Binding Title}" Classes="primary"
+                Command="{Binding SubmitCommand}" HorizontalAlignment="Stretch" Margin="0"
+                AutomationProperties.AutomationId="LoginSubmit" />
+    </Grid>
+</Window>

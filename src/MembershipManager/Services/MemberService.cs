@@ -7,12 +7,17 @@ public sealed class MemberListItem
 {
     public int Id { get; init; }
     public string LocalMemberNumber { get; init; } = string.Empty;
+    public string FirstName { get; init; } = string.Empty;
+    public string LastName { get; init; } = string.Empty;
     public string FullName { get; init; } = string.Empty;
     public string TypeName { get; init; } = string.Empty;
+    public string MembershipTypeName { get; init; } = string.Empty;
     public string StatusName { get; init; } = string.Empty;
     public string PaidLabel { get; init; } = string.Empty;
     public string PeriodLabel { get; init; } = string.Empty;
     public string PeriodEndLabel { get; init; } = string.Empty;
+    public DateTime PeriodStart { get; init; }
+    public DateTime PeriodEnd { get; init; }
     public string Phone { get; init; } = string.Empty;
     public string SponsorName { get; init; } = string.Empty;
     public bool NeedsSponsorReview { get; init; }
@@ -26,6 +31,7 @@ public sealed class SponsorOption
 {
     public int Id { get; init; }
     public string Label { get; init; } = string.Empty;
+    public override string ToString() => Label;
 }
 
 public sealed class MemberService
@@ -124,6 +130,7 @@ public sealed class MemberService
             entity = new Member
             {
                 LocalMemberNumber = NextMemberNumber(db),
+                AddedInApp = true,
                 CreatedAt = now
             };
             db.Members.Add(entity);
@@ -216,6 +223,9 @@ public sealed class MemberService
                 PeriodEnd = entity.PeriodEnd,
                 Notes = "Opening payment recorded with member entry",
                 RecordedBy = recordedBy,
+                IsNewMembership = MembershipRules.CountsAsNewMembershipRevenue(
+                    entity.AddedInApp,
+                    db.Payments.Count(p => p.MemberId == entity.Id)),
                 CreatedAt = DateTime.Now
             });
 
@@ -358,18 +368,21 @@ public sealed class MemberService
         {
             Id = member.Id,
             LocalMemberNumber = member.LocalMemberNumber,
+            FirstName = member.FirstName,
+            LastName = member.LastName,
             FullName = member.FullName,
             TypeName = member.IsLifeMember
                 ? $"{MembershipLabels.TypeName(member.Type)} · Life"
-                : member.IsGrandfathered
-                    ? $"{MembershipLabels.TypeName(member.Type)} · Grandfathered"
-                    : MembershipLabels.TypeName(member.Type),
+                : MembershipLabels.TypeName(member.Type),
+            MembershipTypeName = MembershipLabels.TypeName(member.Type),
             StatusName = MembershipLabels.StatusName(member.Status),
             PaidLabel = member.IsLifeMember ? "Life" : paid ? "Paid" : "Unpaid",
             PeriodLabel = member.IsLifeMember
                 ? "Life"
                 : $"{member.PeriodStart:MMM d, yyyy} – {member.PeriodEnd:MMM d, yyyy}",
             PeriodEndLabel = member.IsLifeMember ? "Life" : member.PeriodEnd.ToString("MMM d, yyyy"),
+            PeriodStart = member.PeriodStart,
+            PeriodEnd = member.IsLifeMember ? MembershipRules.LifePeriodEnd : member.PeriodEnd,
             Phone = member.Phone ?? string.Empty,
             SponsorName = member.Sponsor?.FullName ?? (member.IsGrandfathered ? "Grandfathered" : string.Empty),
             NeedsSponsorReview = needsReview,
