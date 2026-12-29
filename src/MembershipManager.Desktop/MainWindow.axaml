@@ -26,6 +26,8 @@
                             AutomationProperties.AutomationId="NavReports" />
                     <Button Content="Import / Export" Classes="nav" Command="{Binding ShowImportExportCommand}"
                             AutomationProperties.AutomationId="NavImportExport" />
+                    <Button Content="Activity" Classes="nav" Command="{Binding ShowActivityCommand}"
+                            AutomationProperties.AutomationId="NavActivity" />
                     <Button Content="Settings" Classes="nav" Command="{Binding ShowSettingsCommand}"
                             AutomationProperties.AutomationId="NavSettings" />
                 </StackPanel>

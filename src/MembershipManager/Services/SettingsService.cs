@@ -41,6 +41,7 @@ public sealed class SettingsService
         }
 
         db.SaveChanges();
+        ActivityLogService.Record(_databasePath, "Updated settings", $"Set the post name to {postName}.");
     }
 
     public IReadOnlyDictionary<MembershipType, decimal> GetRates()
@@ -80,6 +81,7 @@ public sealed class SettingsService
         }
 
         db.SaveChanges();
+        ActivityLogService.Record(_databasePath, "Updated settings", "Updated the annual dues amounts.");
     }
 
     public bool AnyRateUnset()
@@ -114,6 +116,7 @@ public sealed class SettingsService
         }
 
         db.SaveChanges();
+        ActivityLogService.Record(_databasePath, "Updated settings", "Updated the proration rules.");
     }
 
     public NetworkSettings GetNetwork()
@@ -151,6 +154,7 @@ public sealed class SettingsService
         Upsert(db, NetworkSettings.AccessModeKey, settings.AccessMode);
         Upsert(db, NetworkSettings.PortKey, settings.Port.ToString());
         db.SaveChanges();
+        ActivityLogService.Record(_databasePath, "Updated settings", "Updated the network settings.");
     }
 
     private static bool ReadBool(IReadOnlyDictionary<string, string> values, string key) =>

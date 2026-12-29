@@ -17,6 +17,7 @@ public class MembershipDbContext : DbContext
     public DbSet<DuesRate> DuesRates => Set<DuesRate>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
+    public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -94,6 +95,15 @@ public class MembershipDbContext : DbContext
             entity.HasKey(x => x.Key);
             entity.Property(x => x.Key).HasMaxLength(64);
             entity.Property(x => x.Value).HasMaxLength(256).IsRequired();
+        });
+
+        modelBuilder.Entity<ActivityLog>(entity =>
+        {
+            entity.Property(x => x.Username).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.DisplayName).HasMaxLength(128).IsRequired();
+            entity.Property(x => x.Action).HasMaxLength(64).IsRequired();
+            entity.Property(x => x.Details).HasMaxLength(500).IsRequired();
+            entity.HasIndex(x => x.OccurredAt);
         });
     }
 }

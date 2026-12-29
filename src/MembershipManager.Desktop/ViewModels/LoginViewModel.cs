@@ -56,6 +56,7 @@ public partial class LoginViewModel : ObservableObject
             }
 
             _services.CurrentUser = SignedInUser;
+            _services.Activity.Write("Signed in", $"{SignedInUser.DisplayName} signed in on the desktop app.");
             Succeeded?.Invoke(this, EventArgs.Empty);
         }
         catch (Exception ex)

@@ -239,6 +239,17 @@ public sealed class MemberService
             db.SaveChanges();
         }
 
+        var label = $"{entity.LocalMemberNumber} {entity.FirstName} {entity.LastName}";
+        if (input.Id == 0)
+        {
+            var opening = recordOpeningPayment ? $" Opening payment {openingAmount:C}." : string.Empty;
+            ActivityLogService.Record(_databasePath, "Added member", $"Added {label}.{opening}", entity.Id);
+        }
+        else
+        {
+            ActivityLogService.Record(_databasePath, "Updated member", $"Updated {label}.", entity.Id);
+        }
+
         return entity;
     }
 
@@ -247,6 +258,7 @@ public sealed class MemberService
         using var db = new MembershipDbContext(_databasePath);
         var member = db.Members.FirstOrDefault(m => m.Id == id)
             ?? throw new InvalidOperationException("That member was not found.");
+        var label = $"{member.LocalMemberNumber} {member.FirstName} {member.LastName}";
         var dependents = db.Members.Where(m => m.SponsorId == id).ToList();
         foreach (var dependent in dependents)
         {
@@ -257,6 +269,7 @@ public sealed class MemberService
         db.Members.Remove(member);
         db.SaveChanges();
         new ApplicationDocumentService(_databasePath).DeleteMemberFiles(id);
+        ActivityLogService.Record(_databasePath, "Deleted member", $"Deleted {label}.", id);
     }
 
     public void SetStatus(int id, MemberStatus status)
@@ -267,6 +280,11 @@ public sealed class MemberService
         member.Status = status;
         member.UpdatedAt = DateTime.Now;
         db.SaveChanges();
+        ActivityLogService.Record(
+            _databasePath,
+            "Updated member",
+            $"Set {member.LocalMemberNumber} {member.FirstName} {member.LastName} to {MembershipLabels.StatusName(status)}.",
+            member.Id);
     }
 
     public IReadOnlyList<Payment> GetPayments(int memberId)

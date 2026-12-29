@@ -47,6 +47,13 @@ function dateLabel(value) {
   return date.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
 
+function dateTimeLabel(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value);
+  return date.toLocaleString(undefined, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
 function isoDate(value) {
   if (!value) return "";
   if (value instanceof Date && !Number.isNaN(value.getTime())) {
@@ -101,6 +108,7 @@ function render() {
         ${navButton("members", "Members")}
         ${navButton("reports", "Reports")}
         ${navButton("import", "Import / Export")}
+        ${navButton("activity", "Activity")}
         ${navButton("settings", "Settings")}
         <div class="spacer"></div>
         <button id="signOut">Sign out</button>
@@ -119,6 +127,7 @@ function render() {
   if (state.page === "members") renderMembers(page);
   if (state.page === "reports") renderReports(page);
   if (state.page === "import") renderImport(page);
+  if (state.page === "activity") renderActivity(page);
   if (state.page === "settings") renderSettings(page);
 }
 
@@ -500,6 +509,41 @@ function reportQueryString(format) {
   if (state.reportPaid && state.reportPaid !== "All dues") params.set("paid", state.reportPaid);
   const query = params.toString();
   return query ? `?${query}` : "";
+}
+
+async function renderActivity(page) {
+  page.innerHTML = `<p class="muted">Loading activity...</p>`;
+  const rows = await api("/api/activity");
+  page.innerHTML = `
+    <div class="toolbar">
+      <div>
+        <h1>Activity</h1>
+        <p class="subtitle">Who signed in and who changed records.</p>
+      </div>
+      <button class="secondary" id="refreshActivity">Refresh</button>
+    </div>
+    <div class="toolbar">
+      <input class="grow" id="activitySearch" placeholder="Search activity" />
+    </div>
+    <div id="activityTable"></div>
+    <p class="subtitle" id="activityStatus"></p>`;
+  const draw = () => {
+    const query = document.getElementById("activitySearch").value.trim().toLowerCase();
+    const filtered = rows.filter(row => {
+      if (!query) return true;
+      return [dateTimeLabel(row.occurredAt), row.displayName, row.username, row.action, row.details]
+        .some(value => String(value || "").toLowerCase().includes(query));
+    });
+    document.getElementById("activityTable").innerHTML = table(
+      ["When", "Who", "Username", "Action", "Details"],
+      filtered.map(row => [dateTimeLabel(row.occurredAt), row.displayName, row.username, row.action, row.details]),
+      "wrap-cells");
+    document.getElementById("activityStatus").textContent =
+      filtered.length === 1 ? "1 activity record." : `${filtered.length} activity records.`;
+  };
+  document.getElementById("refreshActivity").onclick = () => renderActivity(page);
+  document.getElementById("activitySearch").oninput = draw;
+  draw();
 }
 
 async function renderReports(page) {

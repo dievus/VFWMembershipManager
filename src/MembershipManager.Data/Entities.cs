@@ -90,3 +90,28 @@ public class AppSetting
     public string Key { get; set; } = string.Empty;
     public string Value { get; set; } = string.Empty;
 }
+
+public class ActivityLog
+{
+    public int Id { get; set; }
+    public DateTime OccurredAt { get; set; }
+    public int? UserId { get; set; }
+    public string Username { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+    public string Action { get; set; } = string.Empty;
+    public string Details { get; set; } = string.Empty;
+    public int? MemberId { get; set; }
+}
+
+public static class ActivityActor
+{
+    private static readonly AsyncLocal<UserAccount?> CurrentUser = new();
+
+    public static UserAccount? DesktopUser { get; set; }
+
+    public static UserAccount? User
+    {
+        get => CurrentUser.Value ?? DesktopUser;
+        set => CurrentUser.Value = value;
+    }
+}

@@ -272,16 +272,25 @@ public sealed class ImportExportService
 
         db.SaveChanges();
 
+        var paymentsCreated = 0;
         if (HasSheet(path, "Payments"))
         {
-            var paymentResult = ImportPayments(path);
+            var paymentResult = ImportPayments(path, writeLog: false);
+            paymentsCreated = paymentResult.Created;
             errors.AddRange(paymentResult.Errors);
         }
 
-        return new ImportResult { Created = created, Updated = updated, Errors = errors };
+        var result = new ImportResult { Created = created, Updated = updated, Errors = errors };
+        ActivityLogService.Record(
+            _databasePath,
+            "Imported members",
+            $"{result.Summary} Payments created {paymentsCreated}.");
+        return result;
     }
 
-    public ImportResult ImportPayments(string path)
+    public ImportResult ImportPayments(string path) => ImportPayments(path, writeLog: true);
+
+    private ImportResult ImportPayments(string path, bool writeLog)
     {
         var rows = ReadRows(path, "Payments");
         var errors = new List<string>();
@@ -368,7 +377,13 @@ public sealed class ImportExportService
         }
 
         db.SaveChanges();
-        return new ImportResult { Created = created, Updated = 0, Errors = errors };
+        var result = new ImportResult { Created = created, Updated = 0, Errors = errors };
+        if (writeLog)
+        {
+            ActivityLogService.Record(_databasePath, "Imported payments", result.Summary);
+        }
+
+        return result;
     }
 
     private string BuildMemberCsv() => CsvHelper.Write(MemberHeaders, MemberRows());

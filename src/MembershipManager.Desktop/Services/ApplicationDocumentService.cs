@@ -101,6 +101,26 @@ public sealed class ApplicationDocumentService
         {
             TryDelete(path);
         }
+
+        if (additions.Count > 0 || removed.Count > 0)
+        {
+            var parts = new List<string>();
+            if (additions.Count > 0)
+            {
+                parts.Add($"attached {additions.Count} application file(s)");
+            }
+
+            if (removed.Count > 0)
+            {
+                parts.Add($"removed {removed.Count} application file(s)");
+            }
+
+            ActivityLogService.Record(
+                _databasePath,
+                "Updated applications",
+                $"Member {memberId}: {string.Join("; ", parts)}.",
+                memberId);
+        }
     }
 
     public void DeleteMemberFiles(int memberId)

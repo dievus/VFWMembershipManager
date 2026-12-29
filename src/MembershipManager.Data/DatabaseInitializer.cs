@@ -39,6 +39,7 @@ public static class DatabaseInitializer
         EnsureAddedInAppColumn(db);
         EnsureNewMembershipPaymentColumn(db);
         EnsureUserRoleColumn(db);
+        EnsureActivityLogTable(db);
         Directory.CreateDirectory(DatabasePaths.ApplicationsDirectory(databasePath));
         Seed(db);
         LapseExpired(db, DateTime.Today);
@@ -94,6 +95,25 @@ public static class DatabaseInitializer
         }
 
         db.Database.ExecuteSqlRaw("ALTER TABLE Payments ADD COLUMN IsNewMembership INTEGER NOT NULL DEFAULT 0;");
+    }
+
+    public static void EnsureActivityLogTable(MembershipDbContext db)
+    {
+        db.Database.ExecuteSqlRaw(
+            """
+            CREATE TABLE IF NOT EXISTS ActivityLogs (
+                Id INTEGER NOT NULL CONSTRAINT PK_ActivityLogs PRIMARY KEY AUTOINCREMENT,
+                OccurredAt TEXT NOT NULL,
+                UserId INTEGER NULL,
+                Username TEXT NOT NULL,
+                DisplayName TEXT NOT NULL,
+                Action TEXT NOT NULL,
+                Details TEXT NOT NULL,
+                MemberId INTEGER NULL
+            );
+            """);
+        db.Database.ExecuteSqlRaw(
+            "CREATE INDEX IF NOT EXISTS IX_ActivityLogs_OccurredAt ON ActivityLogs (OccurredAt);");
     }
 
     public static void EnsureUserRoleColumn(MembershipDbContext db)

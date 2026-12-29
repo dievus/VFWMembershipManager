@@ -30,6 +30,8 @@
                             AutomationProperties.AutomationId="NavReports" />
                     <Button Content="Import / Export" Style="{StaticResource NavButton}" Command="{Binding ShowImportExportCommand}"
                             AutomationProperties.AutomationId="NavImportExport" />
+                    <Button Content="Activity" Style="{StaticResource NavButton}" Command="{Binding ShowActivityCommand}"
+                            AutomationProperties.AutomationId="NavActivity" />
                     <Button Content="Settings" Style="{StaticResource NavButton}" Command="{Binding ShowSettingsCommand}"
                             AutomationProperties.AutomationId="NavSettings" />
                 </StackPanel>

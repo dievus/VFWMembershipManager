@@ -50,6 +50,13 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void ShowActivity()
+    {
+        Section = "Activity";
+        CurrentPage = new ActivityViewModel(_services);
+    }
+
+    [RelayCommand]
     private void ShowSettings()
     {
         Section = "Settings";

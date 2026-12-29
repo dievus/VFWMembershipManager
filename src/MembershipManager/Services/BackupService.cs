@@ -19,6 +19,7 @@ public sealed class BackupService
         CopyDirectory(
             DatabasePaths.ApplicationsDirectory(_databasePath),
             ApplicationsBackupPath(destinationPath));
+        ActivityLogService.Record(_databasePath, "Saved backup", "Saved a database backup.");
     }
 
     public void Restore(string sourcePath)
@@ -56,6 +57,7 @@ public sealed class BackupService
         }
 
         DatabaseInitializer.Initialize(_databasePath);
+        ActivityLogService.Record(_databasePath, "Restored backup", "Restored a database backup.");
     }
 
     public static string ApplicationsBackupPath(string databaseBackupPath) =>

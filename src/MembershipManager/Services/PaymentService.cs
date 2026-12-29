@@ -89,6 +89,11 @@ public sealed class PaymentService
 
         member.UpdatedAt = DateTime.Now;
         db.SaveChanges();
+        ActivityLogService.Record(
+            _databasePath,
+            "Recorded payment",
+            $"{member.LocalMemberNumber} {member.FirstName} {member.LastName}: {payment.Amount:C} {MembershipLabels.MethodName(payment.Method)}.",
+            member.Id);
         return payment;
     }
 }

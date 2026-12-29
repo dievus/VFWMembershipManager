@@ -52,6 +52,11 @@ public sealed class AuthService
         };
         db.Users.Add(user);
         db.SaveChanges();
+        ActivityLogService.Record(
+            _databasePath,
+            "Added account",
+            $"Added {MembershipLabels.RoleName(user.Role)} account {user.Username}.",
+            user: ActivityActor.User ?? user);
         return user;
     }
 
@@ -89,8 +94,11 @@ public sealed class AuthService
             throw new InvalidOperationException("At least one officer account must remain.");
         }
 
+        var removedName = user.Username;
+        var removedRole = MembershipLabels.RoleName(user.Role);
         db.Users.Remove(user);
         db.SaveChanges();
+        ActivityLogService.Record(_databasePath, "Removed account", $"Removed {removedRole} account {removedName}.");
     }
 
     public void ChangePassword(int userId, string currentPassword, string newPassword)
@@ -110,6 +118,7 @@ public sealed class AuthService
 
         user.PasswordHash = PasswordHasher.Hash(newPassword);
         db.SaveChanges();
+        ActivityLogService.Record(_databasePath, "Changed password", $"Changed the password for {user.Username}.");
     }
 
     private static void ValidateCredentials(string displayName, string username, string password)

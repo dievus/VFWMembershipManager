@@ -252,6 +252,61 @@ public class DatabaseInitializerTests
     }
 
     [Fact]
+    public void Initialize_AddsActivityLogTableToExistingDatabase()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"vfw-test-{Guid.NewGuid():N}.db");
+        try
+        {
+            using (var connection = new SqliteConnection($"Data Source={path}"))
+            {
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText =
+                    """
+                    CREATE TABLE Users (
+                        Id INTEGER NOT NULL CONSTRAINT PK_Users PRIMARY KEY AUTOINCREMENT,
+                        Username TEXT NOT NULL,
+                        PasswordHash TEXT NOT NULL,
+                        DisplayName TEXT NOT NULL,
+                        CreatedAt TEXT NOT NULL
+                    );
+                    """;
+                command.ExecuteNonQuery();
+            }
+
+            using var db = new MembershipDbContext(path);
+            DatabaseInitializer.EnsureActivityLogTable(db);
+            db.ActivityLogs.Add(new ActivityLog
+            {
+                OccurredAt = new DateTime(2026, 12, 29, 14, 30, 0),
+                Username = "adjutant",
+                DisplayName = "Post Adjutant",
+                Action = "Signed in",
+                Details = "Post Adjutant signed in on the web UI."
+            });
+            db.SaveChanges();
+
+            var row = db.ActivityLogs.Single();
+            Assert.Equal("adjutant", row.Username);
+            Assert.Equal("Signed in", row.Action);
+        }
+        finally
+        {
+            DatabaseInitializer.ReleaseConnections();
+            var applications = DatabasePaths.ApplicationsDirectory(path);
+            if (Directory.Exists(applications))
+            {
+                Directory.Delete(applications, recursive: true);
+            }
+
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
+    [Fact]
     public void Initialize_AddsNewMembershipRevenueColumns()
     {
         var path = Path.Combine(Path.GetTempPath(), $"vfw-test-{Guid.NewGuid():N}.db");

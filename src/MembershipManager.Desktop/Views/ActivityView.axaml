@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="MembershipManager.Views.ActivityView">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Top">
+            <TextBlock Text="Activity" Classes="pageTitle" />
+            <TextBlock Text="Who signed in and who changed records." Classes="pageSubtitle" Margin="0,0,0,12" />
+            <DockPanel Margin="0,0,0,12">
+                <Button DockPanel.Dock="Right" Content="Refresh" Classes="secondary"
+                        Command="{Binding RefreshCommand}" Margin="8,0,0,0" />
+                <TextBox Text="{Binding SearchText}"
+                         AutomationProperties.AutomationId="ActivitySearchBox" />
+            </DockPanel>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding StatusMessage}" Classes="pageSubtitle" Margin="0,8,0,0" />
+        <DataGrid ItemsSource="{Binding Rows}" AutoGenerateColumns="False" IsReadOnly="True"
+                  AutomationProperties.AutomationId="ActivityGrid" HorizontalScrollBarVisibility="Auto">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="When" Binding="{Binding When}" Width="170" />
+                <DataGridTextColumn Header="Who" Binding="{Binding Who}" Width="160" />
+                <DataGridTextColumn Header="Username" Binding="{Binding Username}" Width="120" />
+                <DataGridTextColumn Header="Action" Binding="{Binding Action}" Width="150" />
+                <DataGridTextColumn Header="Details" Binding="{Binding Details}" Width="*" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

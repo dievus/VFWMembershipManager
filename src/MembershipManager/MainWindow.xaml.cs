@@ -17,6 +17,11 @@ public partial class MainWindow : Window
 
     private void SignOut_Click(object sender, RoutedEventArgs e)
     {
+        if (_services.CurrentUser is not null)
+        {
+            _services.Activity.Write("Signed out", $"{_services.CurrentUser.DisplayName} signed out of the desktop app.");
+        }
+
         _services.CurrentUser = null;
         Hide();
         if (App.ShowLogin(_services))

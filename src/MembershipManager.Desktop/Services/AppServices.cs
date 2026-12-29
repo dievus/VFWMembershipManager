@@ -16,6 +16,7 @@ public sealed class AppServices
         Reports = new ReportService(databasePath);
         ImportExport = new ImportExportService(databasePath);
         Backup = new BackupService(databasePath);
+        Activity = new ActivityLogService(databasePath);
         Web = new WebServerHost(this);
     }
 
@@ -28,8 +29,19 @@ public sealed class AppServices
     public ReportService Reports { get; }
     public ImportExportService ImportExport { get; }
     public BackupService Backup { get; }
+    public ActivityLogService Activity { get; }
     public WebServerHost Web { get; }
-    public UserAccount? CurrentUser { get; set; }
+
+    private UserAccount? _currentUser;
+    public UserAccount? CurrentUser
+    {
+        get => _currentUser;
+        set
+        {
+            _currentUser = value;
+            ActivityActor.DesktopUser = value;
+        }
+    }
 
     public MembershipDbContext CreateContext() => new(DatabasePath);
 }

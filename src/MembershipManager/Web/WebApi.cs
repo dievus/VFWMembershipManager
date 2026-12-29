@@ -16,7 +16,15 @@ internal static class WebApi
         api.MapPost("/auth/login", (LoginRequest request, HttpContext http) => Login(services, request, http)).AllowAnonymous();
         api.MapPost("/auth/logout", async (HttpContext http) =>
         {
+            var user = CurrentUser(http, services);
+            if (user is not null)
+            {
+                ActivityActor.User = user;
+                services.Activity.Write("Signed out", $"{user.DisplayName} signed out of the web UI.");
+            }
+
             await http.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            ActivityActor.User = null;
             return Results.Ok(new { ok = true });
         }).AllowAnonymous();
 
@@ -24,14 +32,22 @@ internal static class WebApi
         authed.AddEndpointFilter(async (context, next) =>
         {
             var user = CurrentUser(context.HttpContext, services);
-            if (user is not null && user.IsStaff && !StaffAllowed(context.HttpContext.Request))
+            ActivityActor.User = user;
+            try
             {
-                return Results.Json(
-                    new { error = "Staff accounts can only look up, add, update, or renew members." },
-                    statusCode: StatusCodes.Status403Forbidden);
-            }
+                if (user is not null && user.IsStaff && !StaffAllowed(context.HttpContext.Request))
+                {
+                    return Results.Json(
+                        new { error = "Staff accounts can only look up, add, update, or renew members." },
+                        statusCode: StatusCodes.Status403Forbidden);
+                }
 
-            return await next(context);
+                return await next(context);
+            }
+            finally
+            {
+                ActivityActor.User = null;
+            }
         });
         authed.MapGet("/auth/me", (HttpContext http) =>
         {
@@ -42,6 +58,7 @@ internal static class WebApi
         });
 
         authed.MapGet("/dashboard", () => Results.Ok(services.Reports.GetDashboard()));
+        authed.MapGet("/activity", () => Results.Ok(services.Activity.Recent().Select(ActivityDto)));
 
         authed.MapGet("/members", (string? q, string? type, string? status, string? paid, HttpContext http) =>
         {
@@ -348,6 +365,9 @@ internal static class WebApi
         await http.SignInAsync(
             CookieAuthenticationDefaults.AuthenticationScheme,
             new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)));
+        ActivityActor.User = user;
+        services.Activity.Write("Signed in", $"{user.DisplayName} signed in on the web UI.");
+        ActivityActor.User = null;
         return Results.Ok(OfficerDto(user, services.Settings.GetPostName()));
     }
 
@@ -471,6 +491,17 @@ internal static class WebApi
         document.Id,
         document.OriginalFileName,
         uploadedAt = document.UploadedAt
+    };
+
+    private static object ActivityDto(ActivityLog log) => new
+    {
+        log.Id,
+        log.OccurredAt,
+        log.DisplayName,
+        log.Username,
+        log.Action,
+        log.Details,
+        log.MemberId
     };
 
     private static object OfficerDto(UserAccount user, string postName) => new
