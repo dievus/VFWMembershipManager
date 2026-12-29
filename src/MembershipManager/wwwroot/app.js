@@ -251,7 +251,7 @@ async function renderMembers(page) {
 }
 
 function membersTable(rows) {
-  const headers = ["Number", "First name", "Last name", "Type", "Status", "Dues", "Period", "Phone", "Sponsor", "Application"];
+  const headers = ["Number", "First name", "Last name", "Type", "Status", "Dues", "Period", "Phone", "Email", "Sponsor", "Application"];
   const body = rows.map(row => `
     <tr data-id="${row.id}" class="${state.selectedMemberId === row.id ? "selected" : ""}">
       <td>${escapeHtml(row.localMemberNumber)}</td>
@@ -262,6 +262,7 @@ function membersTable(rows) {
       <td>${escapeHtml(row.paidLabel)}</td>
       <td>${escapeHtml(row.periodLabel)}</td>
       <td>${escapeHtml(row.phone)}</td>
+      <td>${escapeHtml(row.email)}</td>
       <td>${escapeHtml(row.sponsorName)}</td>
       <td>${escapeHtml(row.applicationLabel)}</td>
     </tr>`).join("");

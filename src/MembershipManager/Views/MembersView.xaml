@@ -45,6 +45,7 @@
                 <DataGridTextColumn Header="Dues" Binding="{Binding PaidLabel}" Width="80" MinWidth="80" />
                 <DataGridTextColumn Header="Period" Binding="{Binding PeriodLabel}" SortMemberPath="PeriodStart" Width="230" MinWidth="230" />
                 <DataGridTextColumn Header="Phone" Binding="{Binding Phone}" Width="140" MinWidth="140" />
+                <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="220" MinWidth="220" />
                 <DataGridTextColumn Header="Sponsor" Binding="{Binding SponsorName}" Width="160" MinWidth="160" />
                 <DataGridTextColumn Header="Application" Binding="{Binding ApplicationLabel}" Width="110" MinWidth="110" />
             </DataGrid.Columns>

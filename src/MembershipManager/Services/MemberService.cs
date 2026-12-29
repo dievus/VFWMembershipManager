@@ -19,6 +19,7 @@ public sealed class MemberListItem
     public DateTime PeriodStart { get; init; }
     public DateTime PeriodEnd { get; init; }
     public string Phone { get; init; } = string.Empty;
+    public string Email { get; init; } = string.Empty;
     public string SponsorName { get; init; } = string.Empty;
     public bool NeedsSponsorReview { get; init; }
     public bool IsPaid { get; init; }
@@ -384,6 +385,7 @@ public sealed class MemberService
             PeriodStart = member.PeriodStart,
             PeriodEnd = member.IsLifeMember ? MembershipRules.LifePeriodEnd : member.PeriodEnd,
             Phone = member.Phone ?? string.Empty,
+            Email = member.Email ?? string.Empty,
             SponsorName = member.Sponsor?.FullName ?? (member.IsGrandfathered ? "Grandfathered" : string.Empty),
             NeedsSponsorReview = needsReview,
             IsPaid = paid,
