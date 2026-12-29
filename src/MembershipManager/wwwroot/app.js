@@ -800,6 +800,34 @@ function kioskMethods() {
   return (state.lookups.methods || []).filter(method => method.value !== "Other");
 }
 
+function kioskQuoteDate(form) {
+  return form?.periodStart?.value || isoDate(new Date());
+}
+
+function applyKioskQuote(form, quote) {
+  kiosk.quote = quote;
+  document.getElementById("kioskQuote").textContent = quote.summary || "";
+  form.amount.value = Number(quote.amount || 0).toFixed(2);
+  form.periodStart.value = isoDate(quote.periodStart);
+  form.periodEnd.value = isoDate(quote.periodEnd);
+}
+
+async function refreshKioskAddQuote() {
+  const form = document.getElementById("kioskAddForm");
+  const quote = await api("/api/payments/quote-new?" + new URLSearchParams({
+    type: form.type.value,
+    date: kioskQuoteDate(form),
+    life: "false"
+  }));
+  applyKioskQuote(form, quote);
+}
+
+async function refreshKioskRenewQuote() {
+  const form = document.getElementById("kioskRenew");
+  const quote = await api(`/api/members/${kiosk.member.id}/quote?date=${kioskQuoteDate(form)}`);
+  applyKioskQuote(form, quote);
+}
+
 function renderKiosk() {
   app.innerHTML = `
     <div class="kiosk">
@@ -894,7 +922,9 @@ function renderKioskRenew() {
     </article>
     <form id="kioskRenew" class="card">
       <h2>Renew membership</h2>
-      <p class="muted">${escapeHtml(quote.summary || "")}</p>
+      <p class="muted" id="kioskQuote">${escapeHtml(quote.summary || "")}</p>
+      ${field("Period start", "periodStart", isoDate(quote.periodStart), "date")}
+      ${field("Period end", "periodEnd", isoDate(quote.periodEnd), "date")}
       ${field("Amount", "amount", Number(quote.amount || 0).toFixed(2))}
       <label>Method</label>
       <select name="method">${kioskMethods().map(m => `<option value="${m.value}">${m.label}</option>`).join("")}</select>
@@ -902,6 +932,7 @@ function renderKioskRenew() {
       <button class="primary big" type="submit">Save payment</button>
     </form>`;
   document.getElementById("kioskBack").onclick = () => { kiosk.view = "search"; renderKiosk(); };
+  document.querySelector("#kioskRenew [name=periodStart]").onchange = () => refreshKioskRenewQuote();
   document.getElementById("kioskRenew").onsubmit = async event => {
     event.preventDefault();
     const form = event.target;
@@ -912,8 +943,8 @@ function renderKioskRenew() {
           paymentDate: isoDate(new Date()),
           amount: Number(form.amount.value),
           method: form.method.value,
-          periodStart: isoDate(quote.periodStart),
-          periodEnd: isoDate(quote.periodEnd),
+          periodStart: form.periodStart.value,
+          periodEnd: form.periodEnd.value,
           notes: "Renewed at the membership desk"
         })
       });
@@ -943,6 +974,8 @@ function renderKioskAdd() {
         <select name="sponsorId"><option value="">Choose a sponsor</option>${kiosk.sponsors.map(s => `<option value="${s.id}">${escapeHtml(s.label)}</option>`).join("")}</select>
       </div>
       <p class="muted" id="kioskQuote">${escapeHtml(quote.summary || "")}</p>
+      ${field("Period start", "periodStart", isoDate(quote.periodStart), "date")}
+      ${field("Period end", "periodEnd", isoDate(quote.periodEnd), "date")}
       ${field("Amount", "amount", Number(quote.amount || 0).toFixed(2))}
       <label>Method</label>
       <select name="method">${kioskMethods().map(m => `<option value="${m.value}">${m.label}</option>`).join("")}</select>
@@ -953,10 +986,9 @@ function renderKioskAdd() {
   const refreshSponsor = () => document.getElementById("kioskSponsor").classList.toggle("hidden", type.value !== "Social");
   type.onchange = async () => {
     refreshSponsor();
-    kiosk.quote = await api("/api/payments/quote-new?" + new URLSearchParams({ type: type.value, date: isoDate(new Date()), life: "false" }));
-    document.getElementById("kioskQuote").textContent = kiosk.quote.summary || "";
-    document.querySelector("#kioskAddForm [name=amount]").value = Number(kiosk.quote.amount || 0).toFixed(2);
+    await refreshKioskAddQuote();
   };
+  document.querySelector("#kioskAddForm [name=periodStart]").onchange = () => refreshKioskAddQuote();
   refreshSponsor();
   document.getElementById("kioskBack").onclick = () => { kiosk.view = "search"; renderKiosk(); };
   document.getElementById("kioskAddForm").onsubmit = async event => {
@@ -971,8 +1003,8 @@ function renderKioskAdd() {
           type: form.type.value,
           status: "Active",
           joinDate: isoDate(new Date()),
-          periodStart: isoDate(kiosk.quote.periodStart),
-          periodEnd: isoDate(kiosk.quote.periodEnd),
+          periodStart: form.periodStart.value,
+          periodEnd: form.periodEnd.value,
           phone: form.phone.value,
           email: form.email.value,
           sponsorId: form.sponsorId && form.sponsorId.value ? Number(form.sponsorId.value) : null,
