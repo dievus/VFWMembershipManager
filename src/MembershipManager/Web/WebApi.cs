@@ -164,10 +164,11 @@ internal static class WebApi
             return Results.Ok(services.Applications.List(id).Select(ApplicationDto));
         }));
 
-        authed.MapGet("/reports/{key}", (string key) => Results.Ok(services.Reports.Build(key)));
-        authed.MapGet("/reports/{key}/export", (string key, string format) =>
+        authed.MapGet("/reports/{key}", (string key, string? q, string? type, string? status, string? paid) =>
+            Results.Ok(services.Reports.Build(key, ReportFilter.FromLabels(q, type, status, paid))));
+        authed.MapGet("/reports/{key}/export", (string key, string format, string? q, string? type, string? status, string? paid) =>
         {
-            var table = services.Reports.Build(key);
+            var table = services.Reports.Build(key, ReportFilter.FromLabels(q, type, status, paid));
             var excel = string.Equals(format, "xlsx", StringComparison.OrdinalIgnoreCase);
             var path = TempFile(excel ? ".xlsx" : ".csv");
             services.ImportExport.ExportReport(path, table, excel);
@@ -287,6 +288,7 @@ internal static class WebApi
             {
                 new { value = "roster", label = "Member roster" },
                 new { value = "counts", label = "Counts by type and status" },
+                new { value = "paid", label = "Paid dues" },
                 new { value = "unpaid", label = "Unpaid dues" },
                 new { value = "expiring", label = "Expiring within 60 days" }
             }

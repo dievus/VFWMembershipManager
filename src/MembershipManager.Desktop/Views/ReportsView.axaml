@@ -4,9 +4,9 @@
     <DockPanel>
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="Reports" Classes="pageTitle" />
-            <TextBlock Text="Print or export the current roster, counts, unpaid dues, and memberships that expire soon."
+            <TextBlock Text="Search, filter, print, or export paid, unpaid, and other membership lists."
                        Classes="pageSubtitle" />
-            <DockPanel Margin="0,0,0,12">
+            <DockPanel Margin="0,0,0,8">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <Button Content="Print" Classes="primary" Command="{Binding PrintCommand}" />
                     <Button Content="Export CSV" Classes="secondary" Command="{Binding ExportCsvCommand}" />
@@ -16,6 +16,16 @@
                           SelectedItem="{Binding SelectedReport}"
                           AutomationProperties.AutomationId="ReportCombo" />
             </DockPanel>
+            <Grid ColumnDefinitions="*,160,150,130" Margin="0,0,0,12">
+                <TextBox Text="{Binding SearchText}" Margin="0,0,8,0"
+                         AutomationProperties.AutomationId="ReportSearchBox" />
+                <ComboBox Grid.Column="1" ItemsSource="{Binding TypeFilters}" SelectedItem="{Binding SelectedType}" Margin="0,0,8,0"
+                          AutomationProperties.AutomationId="ReportTypeCombo" />
+                <ComboBox Grid.Column="2" ItemsSource="{Binding StatusFilters}" SelectedItem="{Binding SelectedStatus}" Margin="0,0,8,0"
+                          AutomationProperties.AutomationId="ReportStatusCombo" />
+                <ComboBox Grid.Column="3" ItemsSource="{Binding PaidFilters}" SelectedItem="{Binding SelectedPaid}"
+                          AutomationProperties.AutomationId="ReportPaidCombo" />
+            </Grid>
             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,0,8" />
         </StackPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding StatusMessage}" Classes="pageSubtitle" Margin="0,8,0,0" />

@@ -4,7 +4,8 @@
         Title="VFW Membership Manager"
         Height="560" Width="480"
         WindowStartupLocation="CenterScreen"
-        ResizeMode="NoResize">
+        ResizeMode="CanMinimize"
+        ShowInTaskbar="True">
     <Grid Margin="32">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />

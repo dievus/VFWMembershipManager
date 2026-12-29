@@ -5,6 +5,10 @@ const state = {
   members: [],
   selectedMemberId: null,
   reportKey: "roster",
+  reportQuery: "",
+  reportType: "All types",
+  reportStatus: "All statuses",
+  reportPaid: "All dues",
   sort: { key: null, dir: 1 },
   navOpen: false
 };
@@ -481,10 +485,21 @@ async function openPayment(id) {
   };
 }
 
+function reportQueryString(format) {
+  const params = new URLSearchParams();
+  if (format) params.set("format", format);
+  if (state.reportQuery) params.set("q", state.reportQuery);
+  if (state.reportType && state.reportType !== "All types") params.set("type", state.reportType);
+  if (state.reportStatus && state.reportStatus !== "All statuses") params.set("status", state.reportStatus);
+  if (state.reportPaid && state.reportPaid !== "All dues") params.set("paid", state.reportPaid);
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}
+
 async function renderReports(page) {
   page.innerHTML = `
     <h1>Reports</h1>
-    <p class="subtitle">Print or export the current roster, counts, unpaid dues, and memberships that expire soon.</p>
+    <p class="subtitle">Search, filter, print, or export paid, unpaid, and other membership lists.</p>
     <div class="toolbar">
       <select id="reportKey">${state.lookups.reports.map(r => `<option value="${r.value}" ${state.reportKey === r.value ? "selected" : ""}>${r.label}</option>`).join("")}</select>
       <div class="actions">
@@ -493,18 +508,34 @@ async function renderReports(page) {
         <button class="secondary" id="exportExcel">Export Excel</button>
       </div>
     </div>
+    <div class="member-filters report-filters">
+      <input id="reportSearch" placeholder="Search" value="${state.reportQuery.replaceAll('"', "&quot;")}" />
+      <select id="reportType"><option ${state.reportType === "All types" ? "selected" : ""}>All types</option>${state.lookups.types.map(t => `<option ${state.reportType === t.label ? "selected" : ""}>${t.label}</option>`).join("")}</select>
+      <select id="reportStatus"><option ${state.reportStatus === "All statuses" ? "selected" : ""}>All statuses</option>${state.lookups.statuses.map(s => `<option ${state.reportStatus === s.label ? "selected" : ""}>${s.label}</option>`).join("")}</select>
+      <select id="reportPaid"><option ${state.reportPaid === "All dues" ? "selected" : ""}>All dues</option><option ${state.reportPaid === "Paid" ? "selected" : ""}>Paid</option><option ${state.reportPaid === "Unpaid" ? "selected" : ""}>Unpaid</option></select>
+    </div>
     <h2 id="reportTitle"></h2>
-    <div class="table-wrap" id="reportTable"></div>`;
+    <div class="table-wrap" id="reportTable"></div>
+    <p class="subtitle" id="reportStatus"></p>`;
   const load = async () => {
     state.reportKey = document.getElementById("reportKey").value;
-    const report = await api("/api/reports/" + state.reportKey);
+    state.reportQuery = document.getElementById("reportSearch").value;
+    state.reportType = document.getElementById("reportType").value;
+    state.reportStatus = document.getElementById("reportStatus").value;
+    state.reportPaid = document.getElementById("reportPaid").value;
+    const report = await api("/api/reports/" + state.reportKey + reportQueryString());
     document.getElementById("reportTitle").textContent = report.title;
     document.getElementById("reportTable").innerHTML = table(report.columns, report.rows);
+    document.getElementById("reportStatus").textContent = `${report.rows.length} row(s)`;
   };
   document.getElementById("reportKey").onchange = load;
+  ["reportSearch", "reportType", "reportStatus", "reportPaid"].forEach(id => {
+    document.getElementById(id).oninput = load;
+    document.getElementById(id).onchange = load;
+  });
   document.getElementById("printReport").onclick = () => window.print();
-  document.getElementById("exportCsv").onclick = () => download(`/api/reports/${state.reportKey}/export?format=csv`);
-  document.getElementById("exportExcel").onclick = () => download(`/api/reports/${state.reportKey}/export?format=xlsx`);
+  document.getElementById("exportCsv").onclick = () => download(`/api/reports/${state.reportKey}/export${reportQueryString("csv")}`);
+  document.getElementById("exportExcel").onclick = () => download(`/api/reports/${state.reportKey}/export${reportQueryString("xlsx")}`);
   await load();
 }
 

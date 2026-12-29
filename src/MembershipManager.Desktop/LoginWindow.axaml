@@ -4,7 +4,8 @@
         Title="VFW Membership Manager"
         Height="560" Width="480"
         WindowStartupLocation="CenterScreen"
-        CanResize="False">
+        CanResize="False"
+        ShowInTaskbar="True">
     <Grid Margin="32" RowDefinitions="Auto,*,Auto">
         <StackPanel>
             <TextBlock Text="VFW Membership Manager" FontSize="22" FontWeight="SemiBold" />

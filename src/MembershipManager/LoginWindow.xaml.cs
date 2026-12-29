@@ -8,6 +8,8 @@ public partial class LoginWindow : Window
 {
     private readonly LoginViewModel _viewModel;
 
+    public bool SignedIn { get; private set; }
+
     public LoginWindow(AppServices services)
     {
         InitializeComponent();
@@ -15,7 +17,7 @@ public partial class LoginWindow : Window
         DataContext = _viewModel;
         _viewModel.Succeeded += (_, _) =>
         {
-            DialogResult = true;
+            SignedIn = true;
             Close();
         };
     }

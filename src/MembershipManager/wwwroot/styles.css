@@ -93,7 +93,9 @@ textarea { min-height: 70px; resize: vertical; }
   min-width: 0;
 }
 .member-filters input, .member-filters select { width: 100%; }
+.report-filters { margin-bottom: 12px; }
 #reportKey { width: 280px; }
+#reportType, #reportStatus, #reportPaid { width: 100%; }
 .grow { flex: 1; min-width: 180px; }
 .dash-list {
   height: 220px;
@@ -198,7 +200,7 @@ input[type="file"] { max-width: 100%; }
   .main { padding: 16px; }
   .grid-2, .grid-4 { grid-template-columns: 1fr; }
   .member-filters { grid-template-columns: 1fr; }
-  #reportKey, .toolbar input, .toolbar select { width: 100%; }
+  #reportKey, #reportType, #reportStatus, #reportPaid, .toolbar input, .toolbar select { width: 100%; }
   .toolbar, .members-toolbar { align-items: center; }
   .actions { width: 100%; }
   .toolbar button, .actions button {

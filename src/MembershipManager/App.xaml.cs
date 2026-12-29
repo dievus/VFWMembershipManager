@@ -1,4 +1,5 @@
 ﻿using System.Windows;
+using System.Windows.Threading;
 using MembershipManager.Data;
 using MembershipManager.Services;
 
@@ -41,6 +42,10 @@ public partial class App : Application
     public static bool ShowLogin(AppServices services)
     {
         var login = new LoginWindow(services);
-        return login.ShowDialog() == true;
+        var frame = new DispatcherFrame();
+        login.Closed += (_, _) => frame.Continue = false;
+        login.Show();
+        Dispatcher.PushFrame(frame);
+        return login.SignedIn;
     }
 }

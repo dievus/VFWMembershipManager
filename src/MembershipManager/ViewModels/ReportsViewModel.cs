@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MembershipManager.Data;
 using MembershipManager.Services;
 using Microsoft.Win32;
 
@@ -22,26 +23,46 @@ public partial class ReportsViewModel : ObservableObject
         {
             new OptionItem<string>("roster", "Member roster"),
             new OptionItem<string>("counts", "Counts by type and status"),
+            new OptionItem<string>("paid", "Paid dues"),
             new OptionItem<string>("unpaid", "Unpaid dues"),
             new OptionItem<string>("expiring", "Expiring within 60 days")
         };
+        TypeFilters = new[] { "All types" }.Concat(Enum.GetValues<MembershipType>().Select(MembershipLabels.TypeName)).ToList();
+        StatusFilters = new[] { "All statuses" }.Concat(Enum.GetValues<MemberStatus>().Select(MembershipLabels.StatusName)).ToList();
+        PaidFilters = new[] { "All dues", "Paid", "Unpaid" };
         SelectedReport = ReportOptions[0];
+        SelectedType = TypeFilters[0];
+        SelectedStatus = StatusFilters[0];
+        SelectedPaid = PaidFilters[0];
         Load();
     }
 
     public IReadOnlyList<OptionItem<string>> ReportOptions { get; }
+    public IReadOnlyList<string> TypeFilters { get; }
+    public IReadOnlyList<string> StatusFilters { get; }
+    public IReadOnlyList<string> PaidFilters { get; }
 
     [ObservableProperty] private OptionItem<string> selectedReport = null!;
+    [ObservableProperty] private string searchText = string.Empty;
+    [ObservableProperty] private string selectedType = "All types";
+    [ObservableProperty] private string selectedStatus = "All statuses";
+    [ObservableProperty] private string selectedPaid = "All dues";
     [ObservableProperty] private string title = string.Empty;
     [ObservableProperty] private DataView? rows;
     [ObservableProperty] private string statusMessage = string.Empty;
 
     partial void OnSelectedReportChanged(OptionItem<string> value) => Load();
+    partial void OnSearchTextChanged(string value) => Load();
+    partial void OnSelectedTypeChanged(string value) => Load();
+    partial void OnSelectedStatusChanged(string value) => Load();
+    partial void OnSelectedPaidChanged(string value) => Load();
 
     [RelayCommand]
     private void Load()
     {
-        _table = _services.Reports.Build(SelectedReport.Value);
+        _table = _services.Reports.Build(
+            SelectedReport.Value,
+            ReportFilter.FromLabels(SearchText, SelectedType, SelectedStatus, SelectedPaid));
         Title = _table.Title;
         var table = new DataTable();
         foreach (var column in _table.Columns)

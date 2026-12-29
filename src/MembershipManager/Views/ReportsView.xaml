@@ -4,9 +4,9 @@
     <DockPanel>
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="Reports" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="Print or export the current roster, counts, unpaid dues, and memberships that expire soon."
+            <TextBlock Text="Search, filter, print, or export paid, unpaid, and other membership lists."
                        Style="{StaticResource PageSubtitle}" />
-            <DockPanel Margin="0,0,0,12">
+            <DockPanel Margin="0,0,0,8">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <Button Content="Print" Style="{StaticResource PrimaryButton}" Command="{Binding PrintCommand}" />
                     <Button Content="Export CSV" Style="{StaticResource SecondaryButton}" Command="{Binding ExportCsvCommand}" />
@@ -16,6 +16,22 @@
                           SelectedItem="{Binding SelectedReport}" DisplayMemberPath="Label"
                           AutomationProperties.AutomationId="ReportCombo" />
             </DockPanel>
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="160" />
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="130" />
+                </Grid.ColumnDefinitions>
+                <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0"
+                         AutomationProperties.AutomationId="ReportSearchBox" />
+                <ComboBox Grid.Column="1" ItemsSource="{Binding TypeFilters}" SelectedItem="{Binding SelectedType}" Margin="0,0,8,0"
+                          AutomationProperties.AutomationId="ReportTypeCombo" />
+                <ComboBox Grid.Column="2" ItemsSource="{Binding StatusFilters}" SelectedItem="{Binding SelectedStatus}" Margin="0,0,8,0"
+                          AutomationProperties.AutomationId="ReportStatusCombo" />
+                <ComboBox Grid.Column="3" ItemsSource="{Binding PaidFilters}" SelectedItem="{Binding SelectedPaid}"
+                          AutomationProperties.AutomationId="ReportPaidCombo" />
+            </Grid>
             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="0,0,0,8" />
         </StackPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding StatusMessage}" Style="{StaticResource PageSubtitle}" Margin="0,8,0,0" />

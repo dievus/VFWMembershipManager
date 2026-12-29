@@ -190,22 +190,75 @@ public sealed class ReportService
         };
     }
 
-    public ReportTable Build(string reportKey)
+    public ReportTable Build(string reportKey, MembershipType? type = null) =>
+        Build(reportKey, new ReportFilter { Type = type });
+
+    public ReportTable Build(string reportKey, ReportFilter? filter)
     {
+        filter ??= new ReportFilter();
         var today = DateTime.Today;
         using var db = new MembershipDbContext(_databasePath);
         DatabaseInitializer.LapseExpired(db, today);
         DatabaseInitializer.RemoveExpiredGrandfathered(db, today);
         var members = db.Members.AsNoTracking().Include(m => m.Sponsor).Include(m => m.Payments)
             .OrderBy(m => m.LastName).ThenBy(m => m.FirstName).ToList();
+        members = ApplyFilter(members, filter, today);
 
-        return reportKey switch
+        var table = reportKey switch
         {
-            "counts" => Counts(members),
+            "counts" => Counts(members, filter.Type),
             "unpaid" => Unpaid(members, today),
+            "paid" => Paid(members, today),
             "expiring" => Expiring(members, today),
             _ => Roster(members, today)
         };
+
+        var suffix = filter.TitleSuffix(reportKey);
+        if (string.IsNullOrEmpty(suffix))
+        {
+            return table;
+        }
+
+        return new ReportTable
+        {
+            Title = table.Title + suffix,
+            Columns = table.Columns,
+            Rows = table.Rows
+        };
+    }
+
+    private static List<Member> ApplyFilter(List<Member> members, ReportFilter filter, DateTime today)
+    {
+        IEnumerable<Member> filtered = members;
+        if (!string.IsNullOrWhiteSpace(filter.Query))
+        {
+            var query = filter.Query.Trim();
+            filtered = filtered.Where(m =>
+                m.FullName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                m.FirstName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                m.LastName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                m.LocalMemberNumber.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                (m.Phone?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (m.Email?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (m.NationalMemberNumber?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false));
+        }
+
+        if (filter.Type is not null)
+        {
+            filtered = filtered.Where(m => m.Type == filter.Type);
+        }
+
+        if (filter.Status is not null)
+        {
+            filtered = filtered.Where(m => m.Status == filter.Status);
+        }
+
+        if (filter.Paid is not null)
+        {
+            filtered = filtered.Where(m => MembershipRules.IsPaidThrough(m, today) == filter.Paid);
+        }
+
+        return filtered.ToList();
     }
 
     private static string TypeLabel(Member member) =>
@@ -231,11 +284,11 @@ public sealed class ReportService
         }).ToList()
     };
 
-    private static ReportTable Counts(List<Member> members) => new()
+    private static ReportTable Counts(List<Member> members, MembershipType? typeFilter = null) => new()
     {
         Title = "Counts by type and status",
         Columns = new[] { "Type", "Active", "Lapsed", "Deceased", "Transferred", "Total" },
-        Rows = Enum.GetValues<MembershipType>().Select(type =>
+        Rows = Enum.GetValues<MembershipType>().Where(type => typeFilter is null || type == typeFilter).Select(type =>
         {
             var group = members.Where(m => m.Type == type).ToList();
             return (IReadOnlyList<string>)new[]
@@ -248,6 +301,24 @@ public sealed class ReportService
                 group.Count.ToString()
             };
         }).ToList()
+    };
+
+    private static ReportTable Paid(List<Member> members, DateTime today) => new()
+    {
+        Title = "Paid members",
+        Columns = new[] { "Number", "First name", "Last name", "Type", "Status", "Period end", "Phone" },
+        Rows = members
+            .Where(m => MembershipRules.IsPaidThrough(m, today))
+            .Select(m => (IReadOnlyList<string>)new[]
+            {
+                m.LocalMemberNumber,
+                m.FirstName,
+                m.LastName,
+                TypeLabel(m),
+                MembershipLabels.StatusName(m.Status),
+                m.IsLifeMember ? "Life" : m.PeriodEnd.ToString("yyyy-MM-dd"),
+                m.Phone ?? ""
+            }).ToList()
     };
 
     private static ReportTable Unpaid(List<Member> members, DateTime today) => new()
