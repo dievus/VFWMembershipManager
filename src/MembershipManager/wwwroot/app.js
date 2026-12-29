@@ -878,6 +878,10 @@ async function searchKiosk() {
   paintKioskResults();
 }
 
+function kioskCanRenew(row) {
+  return !(row.isLifeMember || row.paidLabel === "Life" || row.statusName === "Deceased" || row.statusName === "Transferred");
+}
+
 function paintKioskResults() {
   const host = document.getElementById("kioskResults");
   if (!host) return;
@@ -895,7 +899,7 @@ function paintKioskResults() {
       <p>${escapeHtml(row.localMemberNumber)} · ${escapeHtml(row.membershipTypeName)} · ${escapeHtml(row.statusName)}</p>
       <p>${row.paidLabel === "Life" ? "Life" : `${escapeHtml(row.paidLabel)} until ${escapeHtml(row.periodEndLabel)}`}</p>
       <p>${escapeHtml(row.phone || "No phone")} · ${escapeHtml(row.email || "No email")}</p>
-      <button class="primary big" data-renew="${row.id}" ${row.paidLabel === "Life" || row.statusName === "Deceased" || row.statusName === "Transferred" ? "disabled" : ""}>Renew</button>
+      ${kioskCanRenew(row) ? `<button class="primary big" data-renew="${row.id}">Renew</button>` : ""}
     </article>`).join("");
   host.querySelectorAll("[data-renew]").forEach(button => {
     button.onclick = () => openKioskRenew(Number(button.dataset.renew));
@@ -904,6 +908,11 @@ function paintKioskResults() {
 
 async function openKioskRenew(id) {
   kiosk.member = await api("/api/members/" + id);
+  if (!kioskCanRenew(kiosk.member)) {
+    kiosk.view = "search";
+    renderKiosk();
+    return;
+  }
   kiosk.quote = await api(`/api/members/${id}/quote?date=${isoDate(new Date())}`);
   kiosk.view = "renew";
   renderKiosk();
