@@ -9,7 +9,7 @@ Windows uses the original WPF app. Linux and Mac use a separate desktop build wi
 Get the latest files from the [GitHub releases](https://github.com/dievus/VFWMembershipManager/releases) page:
 
 - **Windows:** `MembershipManager.exe`
-- **Ubuntu or Debian:** `vfw-membership-manager_1.3.0_amd64.deb`
+- **Ubuntu or Debian:** `vfw-membership-manager_1.3.1_amd64.deb`
 - **Apple Silicon Mac:** `VFW-Membership-Manager-osx-arm64.zip`
 - **Intel Mac:** `VFW-Membership-Manager-osx-x64.zip`
 
@@ -22,7 +22,7 @@ Download `MembershipManager.exe` and run it. If Windows SmartScreen asks, choose
 ### Ubuntu or Debian
 
 ```bash
-sudo apt install ./vfw-membership-manager_1.3.0_amd64.deb
+sudo apt install ./vfw-membership-manager_1.3.1_amd64.deb
 ```
 
 The app then appears as VFW Membership Manager. The Linux desktop needs the usual X11 libraries, including `libx11-6`, `libice6`, `libsm6`, and `libfontconfig1`.
@@ -112,7 +112,7 @@ powershell -ExecutionPolicy Bypass -File scripts/publish.ps1
 That writes:
 
 - `publish\MembershipManager.exe` and `publish\win-x64\` for Windows
-- `publish\linux-x64\` and `publish\vfw-membership-manager_1.3.0_amd64.deb` for Ubuntu/Debian
+- `publish\linux-x64\` and `publish\vfw-membership-manager_1.3.1_amd64.deb` for Ubuntu/Debian
 - `publish\VFW Membership Manager-osx-arm64.app` for Apple Silicon Macs
 - `publish\VFW Membership Manager-osx-x64.app` for Intel Macs
 
@@ -131,7 +131,7 @@ Run `publish\MembershipManager.exe` on the post computer.
 Install the `.deb`:
 
 ```bash
-sudo apt install ./vfw-membership-manager_1.3.0_amd64.deb
+sudo apt install ./vfw-membership-manager_1.3.1_amd64.deb
 ```
 
 Or run `publish/linux-x64/MembershipManager`. Keep that whole folder together; the app needs the runtime files beside the binary. The Linux desktop needs the usual X11 libraries, including `libx11-6`, `libice6`, `libsm6`, and `libfontconfig1`.
