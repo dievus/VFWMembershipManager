@@ -32,12 +32,19 @@ public partial class SettingsViewModel : ObservableObject
             new OptionItem<string>(NetworkSettings.NetworkMode, "Local network")
         ];
         SelectedAccessMode = AccessModeOptions[0];
+        RoleOptions =
+        [
+            new OptionItem<AccountRole>(AccountRole.Officer, "Officer"),
+            new OptionItem<AccountRole>(AccountRole.Staff, "Staff")
+        ];
+        SelectedRole = RoleOptions[0];
         Load();
     }
 
     public IReadOnlyList<OptionItem<int>> MonthOptions { get; }
     public IReadOnlyList<OptionItem<ProrationChargeMode>> ChargeModeOptions { get; }
     public IReadOnlyList<OptionItem<string>> AccessModeOptions { get; }
+    public IReadOnlyList<OptionItem<AccountRole>> RoleOptions { get; }
 
     [ObservableProperty] private string postName = string.Empty;
     [ObservableProperty] private string postRate = "0.00";
@@ -59,6 +66,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string newDisplayName = string.Empty;
     [ObservableProperty] private string newUsername = string.Empty;
     [ObservableProperty] private string newPassword = string.Empty;
+    [ObservableProperty] private OptionItem<AccountRole> selectedRole = null!;
     [ObservableProperty] private string currentPassword = string.Empty;
     [ObservableProperty] private string changedPassword = string.Empty;
     [ObservableProperty] private string statusMessage = string.Empty;
@@ -168,12 +176,12 @@ public partial class SettingsViewModel : ObservableObject
         ErrorMessage = string.Empty;
         try
         {
-            _services.Auth.Register(NewDisplayName, NewUsername, NewPassword);
+            _services.Auth.Register(NewDisplayName, NewUsername, NewPassword, SelectedRole.Value);
             NewDisplayName = string.Empty;
             NewUsername = string.Empty;
             NewPassword = string.Empty;
             Load();
-            StatusMessage = "Officer account added.";
+            StatusMessage = SelectedRole.Value == AccountRole.Staff ? "Staff account added." : "Officer account added.";
         }
         catch (Exception ex)
         {

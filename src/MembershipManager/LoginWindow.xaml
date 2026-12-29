@@ -14,8 +14,7 @@
         </Grid.RowDefinitions>
         <StackPanel>
             <TextBlock Text="VFW Membership Manager" FontSize="22" FontWeight="SemiBold" />
-            <TextBlock Text="{Binding Title}" FontSize="16" Margin="0,16,0,4" />
-            <TextBlock Text="{Binding Subtitle}" Style="{StaticResource PageSubtitle}" />
+            <TextBlock Text="{Binding Title}" FontSize="16" Margin="0,16,0,12" />
         </StackPanel>
         <StackPanel Grid.Row="1">
             <StackPanel Visibility="{Binding IsSetup, Converter={StaticResource BoolToVisibility}}">

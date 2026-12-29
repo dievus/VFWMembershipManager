@@ -3,7 +3,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $windowsProject = Join-Path $root "src\MembershipManager\MembershipManager.csproj"
 $desktopProject = Join-Path $root "src\MembershipManager.Desktop\MembershipManager.Desktop.csproj"
 $publishRoot = Join-Path $root "publish"
-$version = "1.3.2"
+$version = "1.3.3"
 
 function Publish-Project([string]$project, [string]$rid, [string]$output, [bool]$singleFile) {
     if (Test-Path $output) {

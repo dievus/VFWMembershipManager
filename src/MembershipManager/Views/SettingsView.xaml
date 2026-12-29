@@ -4,8 +4,6 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel>
             <TextBlock Text="Settings" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="Set the post name, annual dues, proration rules, network access, and officer accounts."
-                       Style="{StaticResource PageSubtitle}" />
 
             <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                 <StackPanel>
@@ -44,16 +42,12 @@
                                      AutomationProperties.AutomationId="SocialRateBox" />
                         </StackPanel>
                     </Grid>
-                    <TextBlock Text="Associate and Social dues use a calendar year. Post and Auxiliary dues follow the signup anniversary."
-                               TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,10,0,0" />
                 </StackPanel>
             </Border>
 
             <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                 <StackPanel>
                     <TextBlock Text="Proration" FontWeight="SemiBold" Margin="0,0,0,8" />
-                    <TextBlock Text="Choose when a reduced fee applies, how much to charge, and which membership types use it. Payments already recorded stay as entered."
-                               TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10" />
                     <CheckBox Content="Enable proration for payments after the cutoff date"
                               IsChecked="{Binding ProrationEnabled}" Margin="0,0,0,10"
                               AutomationProperties.AutomationId="ProrationEnabledBox" />
@@ -109,8 +103,6 @@
                         <CheckBox Content="Social" IsChecked="{Binding ProrateSocial}" Margin="0,0,16,6"
                                   AutomationProperties.AutomationId="ProrateSocialBox" />
                     </WrapPanel>
-                    <TextBlock Text="A payment on the cutoff date still uses the full annual fee. Associate and Social coverage still runs through 31 December. Post and Auxiliary coverage still follows the signup anniversary."
-                               TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10" />
                     <Button Content="Save post, dues, and proration" Style="{StaticResource PrimaryButton}" Command="{Binding SaveSettingsCommand}"
                             HorizontalAlignment="Left" AutomationProperties.AutomationId="SaveSettingsButton" />
                 </StackPanel>
@@ -119,8 +111,6 @@
             <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                 <StackPanel>
                     <TextBlock Text="Network" FontWeight="SemiBold" Margin="0,0,0,8" />
-                    <TextBlock Text="The Windows app can serve a browser UI and API over HTTPS. The server stays off until you enable it. The first officer account is still created only in this desktop app."
-                               TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10" />
                     <CheckBox Content="Enable web UI" IsChecked="{Binding WebUiEnabled}" Margin="0,0,0,8"
                               AutomationProperties.AutomationId="WebUiEnabledBox" />
                     <CheckBox Content="Enable API" IsChecked="{Binding ApiEnabled}" Margin="0,0,0,10"
@@ -145,8 +135,6 @@
                     <TextBlock Text="{Binding WebStatus}" TextWrapping="Wrap" Margin="0,0,0,6" />
                     <TextBlock Text="{Binding WebUrls}" TextWrapping="Wrap" FontFamily="Consolas" Margin="0,0,0,10"
                                AutomationProperties.AutomationId="WebUrlsText" />
-                    <TextBlock Text="Use the https:// addresses below. If the web UI is on, the pages and the API they need are available. If only the API is on, /api works and the browser pages stay unavailable. This computer trusts the local certificate for the signed-in Windows user. Other computers on the network may need to trust that certificate, and Windows Firewall may ask to allow this app the first time local network access is enabled."
-                               TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,0,0,10" />
                     <Button Content="Save network settings" Style="{StaticResource PrimaryButton}" Command="{Binding SaveNetworkCommand}"
                             HorizontalAlignment="Left" AutomationProperties.AutomationId="SaveNetworkButton" />
                 </StackPanel>
@@ -154,11 +142,12 @@
 
             <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                 <StackPanel>
-                    <TextBlock Text="Officer accounts" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <TextBlock Text="Accounts" FontWeight="SemiBold" Margin="0,0,0,8" />
                     <DataGrid ItemsSource="{Binding Officers}" SelectedItem="{Binding SelectedOfficer}" Height="140" Margin="0,0,0,10">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Name" Binding="{Binding DisplayName}" Width="*" />
                             <DataGridTextColumn Header="Username" Binding="{Binding Username}" Width="160" />
+                            <DataGridTextColumn Header="Role" Binding="{Binding RoleName}" Width="100" />
                         </DataGrid.Columns>
                     </DataGrid>
                     <Grid Margin="0,0,0,10">
@@ -182,8 +171,11 @@
                             <TextBox Text="{Binding NewPassword, UpdateSourceTrigger=PropertyChanged}" />
                         </StackPanel>
                     </Grid>
+                    <TextBlock Text="Role" Style="{StaticResource FieldLabel}" />
+                    <ComboBox ItemsSource="{Binding RoleOptions}" SelectedItem="{Binding SelectedRole}"
+                              DisplayMemberPath="Label" Width="180" HorizontalAlignment="Left" Margin="0,0,0,10" />
                     <StackPanel Orientation="Horizontal">
-                        <Button Content="Add officer" Style="{StaticResource PrimaryButton}" Command="{Binding AddOfficerCommand}" />
+                        <Button Content="Add account" Style="{StaticResource PrimaryButton}" Command="{Binding AddOfficerCommand}" />
                         <Button Content="Remove selected" Style="{StaticResource DangerButton}" Command="{Binding RemoveOfficerCommand}" Margin="0" />
                     </StackPanel>
                 </StackPanel>

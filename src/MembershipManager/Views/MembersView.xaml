@@ -4,8 +4,6 @@
     <DockPanel>
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="Members" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="Search and maintain the post roster. Social members need an active Post, Auxiliary, or Associate sponsor unless they are grandfathered. Grandfathered Social members must renew by June 30 or that status is removed. Post and Auxiliary members can be marked as life members."
-                       Style="{StaticResource PageSubtitle}" />
             <DockPanel Margin="0,0,0,12">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <Button Content="Add member" Style="{StaticResource PrimaryButton}" Click="Add_Click"

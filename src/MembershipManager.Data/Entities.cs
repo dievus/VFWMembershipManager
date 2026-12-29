@@ -6,7 +6,12 @@ public class UserAccount
     public string Username { get; set; } = string.Empty;
     public string PasswordHash { get; set; } = string.Empty;
     public string DisplayName { get; set; } = string.Empty;
+    public AccountRole Role { get; set; } = AccountRole.Officer;
     public DateTime CreatedAt { get; set; }
+
+    public string RoleName => MembershipLabels.RoleName(Role);
+    public bool IsStaff => Role == AccountRole.Staff;
+    public bool IsOfficer => Role != AccountRole.Staff;
 }
 
 public class Member

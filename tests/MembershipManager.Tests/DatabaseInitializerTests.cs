@@ -1,4 +1,5 @@
 using MembershipManager.Data;
+using Microsoft.Data.Sqlite;
 
 namespace MembershipManager.Tests;
 
@@ -203,6 +204,46 @@ public class DatabaseInitializerTests
                 Directory.Delete(applications, recursive: true);
             }
 
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
+    [Fact]
+    public void Initialize_AddsOfficerRoleToExistingAccounts()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"vfw-test-{Guid.NewGuid():N}.db");
+        try
+        {
+            using (var connection = new SqliteConnection($"Data Source={path}"))
+            {
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = """
+                    CREATE TABLE Users (
+                        Id INTEGER PRIMARY KEY,
+                        Username TEXT NOT NULL,
+                        PasswordHash TEXT NOT NULL,
+                        DisplayName TEXT NOT NULL,
+                        CreatedAt TEXT NOT NULL
+                    );
+                    INSERT INTO Users (Username, PasswordHash, DisplayName, CreatedAt)
+                    VALUES ('adjutant', 'hash', 'Post Adjutant', '2026-01-01');
+                    """;
+                command.ExecuteNonQuery();
+            }
+
+            using var db = new MembershipDbContext(path);
+            DatabaseInitializer.EnsureUserRoleColumn(db);
+            var account = db.Users.Single();
+            Assert.Equal(AccountRole.Officer, account.Role);
+            Assert.True(account.IsOfficer);
+        }
+        finally
+        {
+            DatabaseInitializer.ReleaseConnections();
             if (File.Exists(path))
             {
                 File.Delete(path);

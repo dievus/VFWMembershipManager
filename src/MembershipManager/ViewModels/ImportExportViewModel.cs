@@ -16,7 +16,7 @@ public partial class ImportExportViewModel : ObservableObject
     }
 
     [ObservableProperty] private string databasePath = string.Empty;
-    [ObservableProperty] private string statusMessage = "Import the workbook once. The Members sheet is loaded first, then the Payments sheet if it is present. Active members stay paid until the period ends, unless DuesPaid is No or the status is Lapsed, Deceased, or Transferred. Social members marked Grandfathered do not need a sponsor. Grandfathered status is removed after June 30 if the member has not renewed for that calendar year.";
+    [ObservableProperty] private string statusMessage = string.Empty;
     [ObservableProperty] private string errorDetails = string.Empty;
 
     [RelayCommand]

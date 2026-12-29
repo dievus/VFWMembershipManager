@@ -148,6 +148,15 @@ input[type="file"] { max-width: 100%; }
 .check { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
 .check input { width: auto; margin: 0; }
 .hidden { display: none; }
+.kiosk { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; }
+.kiosk-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+.kiosk-search { font-size: 22px; padding: 16px; margin-bottom: 12px; }
+.kiosk-actions { margin-bottom: 12px; }
+.kiosk button.big, .kiosk .big { min-height: 56px; font-size: 18px; width: 100%; }
+.kiosk-card { background: white; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+.kiosk-card h2 { margin-bottom: 4px; }
+.kiosk-card p { margin: 0 0 6px; }
+.kiosk .card input, .kiosk .card select { font-size: 18px; padding: 12px; }
 @media (max-width: 1100px) {
   .member-filters { grid-template-columns: minmax(160px, 1fr) 1fr; }
   .grid-4 { grid-template-columns: 1fr 1fr; }

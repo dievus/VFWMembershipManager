@@ -31,6 +31,10 @@ public class MembershipDbContext : DbContext
             entity.Property(x => x.Username).HasMaxLength(64).IsRequired();
             entity.Property(x => x.DisplayName).HasMaxLength(128).IsRequired();
             entity.Property(x => x.PasswordHash).IsRequired();
+            entity.Property(x => x.Role).HasConversion<string>().HasMaxLength(16);
+            entity.Ignore(x => x.RoleName);
+            entity.Ignore(x => x.IsStaff);
+            entity.Ignore(x => x.IsOfficer);
         });
 
         modelBuilder.Entity<Member>(entity =>

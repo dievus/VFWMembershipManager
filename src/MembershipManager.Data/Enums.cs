@@ -24,6 +24,12 @@ public enum PaymentMethod
     Other = 3
 }
 
+public enum AccountRole
+{
+    Officer = 0,
+    Staff = 1
+}
+
 public static class MembershipLabels
 {
     public static string TypeName(MembershipType type) => type switch
@@ -52,6 +58,23 @@ public static class MembershipLabels
         PaymentMethod.Other => "Other",
         _ => method.ToString()
     };
+
+    public static string RoleName(AccountRole role) => role switch
+    {
+        AccountRole.Staff => "Staff",
+        _ => "Officer"
+    };
+
+    public static bool TryParseRole(string? value, out AccountRole role)
+    {
+        role = AccountRole.Officer;
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        return Enum.TryParse(value.Trim(), true, out role);
+    }
 
     public static bool TryParseType(string? value, out MembershipType type)
     {

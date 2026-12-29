@@ -4,8 +4,6 @@
     <DockPanel>
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="Reports" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="Search, filter, print, or export paid, unpaid, and other membership lists."
-                       Style="{StaticResource PageSubtitle}" />
             <DockPanel Margin="0,0,0,8">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                     <Button Content="Print" Style="{StaticResource PrimaryButton}" Command="{Binding PrintCommand}" />

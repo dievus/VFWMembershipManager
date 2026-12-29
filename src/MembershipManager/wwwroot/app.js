@@ -49,6 +49,11 @@ function dateLabel(value) {
 
 function isoDate(value) {
   if (!value) return "";
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    const month = String(value.getMonth() + 1).padStart(2, "0");
+    const day = String(value.getDate()).padStart(2, "0");
+    return `${value.getFullYear()}-${month}-${day}`;
+  }
   return String(value).slice(0, 10);
 }
 
@@ -71,6 +76,10 @@ async function boot() {
 function render() {
   if (!state.officer) {
     renderLogin();
+    return;
+  }
+  if (state.officer.isStaff) {
+    renderKiosk();
     return;
   }
   app.innerHTML = `
@@ -128,7 +137,6 @@ function renderLogin() {
       <form class="login-card" id="loginForm">
         <div class="brand">VFW POST</div>
         <h1>Membership Manager</h1>
-        <p class="subtitle">Sign in with an officer account from the desktop app.</p>
         <label>Username</label>
         <input name="username" autocomplete="username" required />
         <label>Password</label>
@@ -166,7 +174,6 @@ async function renderDashboard(page) {
     <div class="toolbar">
       <div>
         <h1>Dashboard</h1>
-        <p class="subtitle">Membership counts, lapsed members, and upcoming expirations.</p>
       </div>
       <button class="secondary" id="refreshDash">Refresh</button>
     </div>
@@ -208,7 +215,6 @@ function memberMiniTable(rows, dateHeader) {
 async function renderMembers(page) {
   page.innerHTML = `
     <h1>Members</h1>
-    <p class="subtitle">Search and maintain the post roster. Social members need an active Post, Auxiliary, or Associate sponsor unless they are grandfathered.</p>
     <div class="toolbar members-toolbar">
       <div class="member-filters">
         <input id="memberSearch" placeholder="Search" />
@@ -409,7 +415,6 @@ function applicationBlock(member) {
   return `
     <div class="card" style="margin:12px 0">
       <h2>Application</h2>
-      <p class="subtitle">Attach a PDF, photo, or scan of the membership application.</p>
       <div id="applicationList">${files}</div>
       <input type="file" id="applicationFile" multiple accept=".pdf,.jpg,.jpeg,.png,.gif,.bmp,.tif,.tiff,.webp,.heic,.heif" />
       <button type="button" class="primary" id="uploadApplication">Attach application</button>
@@ -500,7 +505,6 @@ function reportQueryString(format) {
 async function renderReports(page) {
   page.innerHTML = `
     <h1>Reports</h1>
-    <p class="subtitle">Search, filter, print, or export paid, unpaid, and other membership lists.</p>
     <div class="toolbar">
       <select id="reportKey">${state.lookups.reports.map(r => `<option value="${r.value}" ${state.reportKey === r.value ? "selected" : ""}>${r.label}</option>`).join("")}</select>
       <div class="actions">
@@ -543,7 +547,6 @@ async function renderReports(page) {
 function renderImport(page) {
   page.innerHTML = `
     <h1>Import / Export</h1>
-    <p class="subtitle">Move roster and payment files in or out, and keep a backup of the local database and application scans.</p>
     <div class="card" style="margin-bottom:12px">
       <h2>Members</h2>
       <div class="actions">
@@ -606,7 +609,6 @@ async function renderSettings(page) {
   const officers = await api("/api/officers");
   page.innerHTML = `
     <h1>Settings</h1>
-    <p class="subtitle">Set the post name, annual dues, proration rules, network access, and officer accounts.</p>
     <form class="card" id="settingsForm" style="margin-bottom:12px">
       <h2>Post and dues</h2>
       ${field("Post name", "postName", settings.postName)}
@@ -649,17 +651,20 @@ async function renderSettings(page) {
       ${field("Port", "port", settings.port, "number")}
       <p>${escapeHtml(settings.serverStatus)}</p>
       <p class="muted">${(settings.accessUrls || []).map(escapeHtml).join("<br>")}</p>
-      <p class="muted">Use the https:// addresses. Other computers may need to trust the local certificate, and the firewall may ask to allow this app the first time.</p>
       <button class="primary" type="submit">Save network settings</button>
     </form>
     <div class="card" style="margin-bottom:12px">
-      <h2>Officer accounts</h2>
-      ${table(["Name", "Username"], officers.map(o => [o.displayName, o.username]))}
+      <h2>Accounts</h2>
+      ${table(["Name", "Username", "Role"], officers.map(o => [o.displayName, o.username, o.roleName]))}
       <form id="officerForm" class="grid-4" style="margin-top:12px">
         ${field("Name", "displayName", "")}
         ${field("Username", "username", "")}
         ${field("Password", "password", "", "password")}
-        <div><label>&nbsp;</label><button class="primary" type="submit">Add officer</button></div>
+        <div>
+          <label>Role</label>
+          <select name="role">${(state.lookups.roles || []).map(r => `<option value="${r.value}">${r.label}</option>`).join("")}</select>
+        </div>
+        <div><label>&nbsp;</label><button class="primary" type="submit">Add account</button></div>
       </form>
     </div>
     <form class="card" id="passwordForm">
@@ -722,7 +727,12 @@ async function renderSettings(page) {
     try {
       await api("/api/officers", {
         method: "POST",
-        body: JSON.stringify({ displayName: form.displayName.value, username: form.username.value, password: form.password.value })
+        body: JSON.stringify({
+          displayName: form.displayName.value,
+          username: form.username.value,
+          password: form.password.value,
+          role: form.role.value
+        })
       });
       renderSettings(page);
     } catch (error) {
@@ -782,6 +792,218 @@ async function download(path) {
   link.download = match ? match[1] : "download";
   link.click();
   URL.revokeObjectURL(url);
+}
+
+const kiosk = { view: "search", query: "", results: [], member: null, quote: null, message: "", sponsors: [] };
+
+function kioskMethods() {
+  return (state.lookups.methods || []).filter(method => method.value !== "Other");
+}
+
+function renderKiosk() {
+  app.innerHTML = `
+    <div class="kiosk">
+      <header class="kiosk-top">
+        <div>
+          <div class="brand">VFW POST</div>
+          <h1>${escapeHtml(state.officer.postName)}</h1>
+          <p class="subtitle">${escapeHtml(state.officer.displayName)}</p>
+        </div>
+        <button class="secondary" id="kioskSignOut">Sign out</button>
+      </header>
+      <div id="kioskBody"></div>
+    </div>`;
+  document.getElementById("kioskSignOut").onclick = signOut;
+  if (kiosk.view === "add") renderKioskAdd();
+  else if (kiosk.view === "renew") renderKioskRenew();
+  else if (kiosk.view === "done") renderKioskDone();
+  else renderKioskSearch();
+}
+
+function renderKioskSearch() {
+  const body = document.getElementById("kioskBody");
+  body.innerHTML = `
+    <input id="kioskSearch" class="kiosk-search" placeholder="Name, member number, phone, or email" value="${escapeHtml(kiosk.query)}" />
+    <div class="kiosk-actions">
+      <button class="primary big" id="kioskAdd">Add member</button>
+    </div>
+    <div id="kioskResults"></div>`;
+  const input = document.getElementById("kioskSearch");
+  input.oninput = () => {
+    kiosk.query = input.value;
+    searchKiosk();
+  };
+  document.getElementById("kioskAdd").onclick = async () => {
+    kiosk.sponsors = await api("/api/members/sponsors");
+    kiosk.quote = await api("/api/payments/quote-new?" + new URLSearchParams({ type: "VfwPost", date: isoDate(new Date()), life: "false" }));
+    kiosk.view = "add";
+    renderKiosk();
+  };
+  paintKioskResults();
+  if (kiosk.query) searchKiosk();
+  input.focus();
+}
+
+async function searchKiosk() {
+  const query = kiosk.query.trim();
+  kiosk.results = query ? await api("/api/members?" + new URLSearchParams({ q: query })) : [];
+  paintKioskResults();
+}
+
+function paintKioskResults() {
+  const host = document.getElementById("kioskResults");
+  if (!host) return;
+  if (!kiosk.query.trim()) {
+    host.innerHTML = "";
+    return;
+  }
+  if (!kiosk.results.length) {
+    host.innerHTML = `<p class="muted">No members match that search.</p>`;
+    return;
+  }
+  host.innerHTML = kiosk.results.map(row => `
+    <article class="kiosk-card">
+      <h2>${escapeHtml(row.firstName)} ${escapeHtml(row.lastName)}</h2>
+      <p>${escapeHtml(row.localMemberNumber)} · ${escapeHtml(row.membershipTypeName)} · ${escapeHtml(row.statusName)}</p>
+      <p>${row.paidLabel === "Life" ? "Life" : `${escapeHtml(row.paidLabel)} until ${escapeHtml(row.periodEndLabel)}`}</p>
+      <p>${escapeHtml(row.phone || "No phone")} · ${escapeHtml(row.email || "No email")}</p>
+      <button class="primary big" data-renew="${row.id}" ${row.paidLabel === "Life" || row.statusName === "Deceased" || row.statusName === "Transferred" ? "disabled" : ""}>Renew</button>
+    </article>`).join("");
+  host.querySelectorAll("[data-renew]").forEach(button => {
+    button.onclick = () => openKioskRenew(Number(button.dataset.renew));
+  });
+}
+
+async function openKioskRenew(id) {
+  kiosk.member = await api("/api/members/" + id);
+  kiosk.quote = await api(`/api/members/${id}/quote?date=${isoDate(new Date())}`);
+  kiosk.view = "renew";
+  renderKiosk();
+}
+
+function renderKioskRenew() {
+  const member = kiosk.member;
+  const quote = kiosk.quote;
+  document.getElementById("kioskBody").innerHTML = `
+    <button class="secondary" id="kioskBack">Back to search</button>
+    <article class="kiosk-card">
+      <h2>${escapeHtml(member.firstName)} ${escapeHtml(member.lastName)}</h2>
+      <p>${escapeHtml(member.localMemberNumber)} · ${escapeHtml(member.membershipTypeName)} · ${escapeHtml(member.statusName)}</p>
+      <p>${member.paidLabel === "Life" ? "Life" : `${escapeHtml(member.paidLabel)} until ${escapeHtml(member.periodEndLabel)}`}</p>
+      <p>${escapeHtml(member.phone || "No phone")} · ${escapeHtml(member.email || "No email")}</p>
+    </article>
+    <form id="kioskRenew" class="card">
+      <h2>Renew membership</h2>
+      <p class="muted">${escapeHtml(quote.summary || "")}</p>
+      ${field("Amount", "amount", Number(quote.amount || 0).toFixed(2))}
+      <label>Method</label>
+      <select name="method">${kioskMethods().map(m => `<option value="${m.value}">${m.label}</option>`).join("")}</select>
+      <p class="error" id="kioskError"></p>
+      <button class="primary big" type="submit">Save payment</button>
+    </form>`;
+  document.getElementById("kioskBack").onclick = () => { kiosk.view = "search"; renderKiosk(); };
+  document.getElementById("kioskRenew").onsubmit = async event => {
+    event.preventDefault();
+    const form = event.target;
+    try {
+      await api(`/api/members/${member.id}/payments`, {
+        method: "POST",
+        body: JSON.stringify({
+          paymentDate: isoDate(new Date()),
+          amount: Number(form.amount.value),
+          method: form.method.value,
+          periodStart: isoDate(quote.periodStart),
+          periodEnd: isoDate(quote.periodEnd),
+          notes: "Renewed at the membership desk"
+        })
+      });
+      kiosk.message = `${member.firstName} ${member.lastName} is renewed.`;
+      kiosk.view = "done";
+      renderKiosk();
+    } catch (error) {
+      document.getElementById("kioskError").textContent = error.message;
+    }
+  };
+}
+
+function renderKioskAdd() {
+  const quote = kiosk.quote;
+  document.getElementById("kioskBody").innerHTML = `
+    <button class="secondary" id="kioskBack">Back to search</button>
+    <form id="kioskAddForm" class="card">
+      <h2>Add member</h2>
+      ${field("First name", "firstName", "")}
+      ${field("Last name", "lastName", "")}
+      <label>Membership type</label>
+      <select name="type" id="kioskType">${state.lookups.types.map(t => `<option value="${t.value}">${t.label}</option>`).join("")}</select>
+      ${field("Phone", "phone", "")}
+      ${field("Email", "email", "")}
+      <div id="kioskSponsor" class="hidden">
+        <label>Sponsor</label>
+        <select name="sponsorId"><option value="">Choose a sponsor</option>${kiosk.sponsors.map(s => `<option value="${s.id}">${escapeHtml(s.label)}</option>`).join("")}</select>
+      </div>
+      <p class="muted" id="kioskQuote">${escapeHtml(quote.summary || "")}</p>
+      ${field("Amount", "amount", Number(quote.amount || 0).toFixed(2))}
+      <label>Method</label>
+      <select name="method">${kioskMethods().map(m => `<option value="${m.value}">${m.label}</option>`).join("")}</select>
+      <p class="error" id="kioskError"></p>
+      <button class="primary big" type="submit">Save member and payment</button>
+    </form>`;
+  const type = document.getElementById("kioskType");
+  const refreshSponsor = () => document.getElementById("kioskSponsor").classList.toggle("hidden", type.value !== "Social");
+  type.onchange = async () => {
+    refreshSponsor();
+    kiosk.quote = await api("/api/payments/quote-new?" + new URLSearchParams({ type: type.value, date: isoDate(new Date()), life: "false" }));
+    document.getElementById("kioskQuote").textContent = kiosk.quote.summary || "";
+    document.querySelector("#kioskAddForm [name=amount]").value = Number(kiosk.quote.amount || 0).toFixed(2);
+  };
+  refreshSponsor();
+  document.getElementById("kioskBack").onclick = () => { kiosk.view = "search"; renderKiosk(); };
+  document.getElementById("kioskAddForm").onsubmit = async event => {
+    event.preventDefault();
+    const form = event.target;
+    try {
+      const saved = await api("/api/members", {
+        method: "POST",
+        body: JSON.stringify({
+          firstName: form.firstName.value,
+          lastName: form.lastName.value,
+          type: form.type.value,
+          status: "Active",
+          joinDate: isoDate(new Date()),
+          periodStart: isoDate(kiosk.quote.periodStart),
+          periodEnd: isoDate(kiosk.quote.periodEnd),
+          phone: form.phone.value,
+          email: form.email.value,
+          sponsorId: form.sponsorId && form.sponsorId.value ? Number(form.sponsorId.value) : null,
+          recordOpeningPayment: true,
+          openingAmount: Number(form.amount.value),
+          openingMethod: form.method.value
+        })
+      });
+      kiosk.message = `${saved.firstName} ${saved.lastName} was added as ${saved.localMemberNumber}.`;
+      kiosk.view = "done";
+      renderKiosk();
+    } catch (error) {
+      document.getElementById("kioskError").textContent = error.message;
+    }
+  };
+}
+
+function renderKioskDone() {
+  document.getElementById("kioskBody").innerHTML = `
+    <article class="kiosk-card">
+      <h2>Saved</h2>
+      <p>${escapeHtml(kiosk.message)}</p>
+      <button class="primary big" id="kioskAgain">Look up another member</button>
+    </article>`;
+  document.getElementById("kioskAgain").onclick = () => {
+    kiosk.view = "search";
+    kiosk.query = "";
+    kiosk.results = [];
+    kiosk.message = "";
+    renderKiosk();
+  };
 }
 
 boot();

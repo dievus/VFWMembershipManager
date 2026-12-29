@@ -24,7 +24,7 @@ public sealed class AuthService
         return db.Users.AsNoTracking().OrderBy(u => u.DisplayName).ToList();
     }
 
-    public UserAccount Register(string displayName, string username, string password)
+    public UserAccount Register(string displayName, string username, string password, AccountRole role = AccountRole.Officer)
     {
         displayName = displayName.Trim();
         username = username.Trim();
@@ -37,11 +37,17 @@ public sealed class AuthService
             throw new InvalidOperationException("That username is already in use.");
         }
 
+        if (!db.Users.Any())
+        {
+            role = AccountRole.Officer;
+        }
+
         var user = new UserAccount
         {
             DisplayName = displayName,
             Username = normalized,
             PasswordHash = PasswordHasher.Hash(password),
+            Role = role,
             CreatedAt = DateTime.Now
         };
         db.Users.Add(user);
@@ -71,18 +77,18 @@ public sealed class AuthService
     public void RemoveUser(int userId, int currentUserId)
     {
         using var db = new MembershipDbContext(_databasePath);
-        if (db.Users.Count() <= 1)
-        {
-            throw new InvalidOperationException("At least one officer account must remain.");
-        }
-
         if (userId == currentUserId)
         {
             throw new InvalidOperationException("You cannot remove the account you are signed in with.");
         }
 
         var user = db.Users.FirstOrDefault(u => u.Id == userId)
-            ?? throw new InvalidOperationException("That officer account was not found.");
+            ?? throw new InvalidOperationException("That account was not found.");
+        if (user.Role != AccountRole.Staff && db.Users.Count(u => u.Role != AccountRole.Staff) <= 1)
+        {
+            throw new InvalidOperationException("At least one officer account must remain.");
+        }
+
         db.Users.Remove(user);
         db.SaveChanges();
     }
@@ -110,7 +116,7 @@ public sealed class AuthService
     {
         if (string.IsNullOrWhiteSpace(displayName))
         {
-            throw new InvalidOperationException("Enter the officer's name.");
+            throw new InvalidOperationException("Enter the person's name.");
         }
 
         if (string.IsNullOrWhiteSpace(username) || username.Length < 3)

@@ -14,9 +14,7 @@ public partial class LoginViewModel : ObservableObject
         _services = services;
         IsSetup = !services.Auth.HasUsers();
         Title = IsSetup ? "Create the first officer account" : "Officer sign in";
-        Subtitle = IsSetup
-            ? "This computer does not have an account yet. Create one to open the membership records."
-            : "Sign in with your officer account.";
+        Subtitle = string.Empty;
     }
 
     public bool IsSetup { get; }
@@ -50,6 +48,11 @@ public partial class LoginViewModel : ObservableObject
             {
                 SignedInUser = _services.Auth.Login(Username, Password)
                     ?? throw new InvalidOperationException("Username or password is incorrect.");
+                if (SignedInUser.IsStaff)
+                {
+                    SignedInUser = null;
+                    throw new InvalidOperationException("Staff accounts use the web kiosk. Sign in from a browser.");
+                }
             }
 
             _services.CurrentUser = SignedInUser;

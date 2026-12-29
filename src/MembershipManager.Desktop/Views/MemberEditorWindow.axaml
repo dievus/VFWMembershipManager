@@ -84,9 +84,6 @@
                             <ComboBox ItemsSource="{Binding Sponsors}" SelectedItem="{Binding SelectedSponsor}"
                                       Margin="0,0,0,10"
                                       AutomationProperties.AutomationId="MemberSponsorCombo" />
-                            <TextBlock Text="Grandfathered Social members do not need a sponsor. This status is removed after June 30 if the member has not renewed for that calendar year."
-                                       Classes="pageSubtitle" Margin="0,0,0,10"
-                                       IsVisible="{Binding IsGrandfathered}" />
                         </StackPanel>
                         <TextBlock Text="Notes" Classes="fieldLabel" />
                         <TextBox Text="{Binding Notes}" Height="70"
@@ -97,8 +94,6 @@
                 <Border Classes="card" Margin="0,8,0,0">
                     <StackPanel>
                         <TextBlock Text="Application" FontWeight="SemiBold" Margin="0,0,0,4" />
-                        <TextBlock Text="Attach a PDF, photo, or scan of the membership application. JPG, PNG, TIFF, and similar files are accepted. Files are stored when you save."
-                                   Classes="pageSubtitle" Margin="0,0,0,8" />
                         <ListBox ItemsSource="{Binding Applications}" SelectedItem="{Binding SelectedApplication}"
                                  Height="90" Margin="0,0,0,8"
                                  AutomationProperties.AutomationId="ApplicationList">

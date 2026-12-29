@@ -21,6 +21,18 @@ internal static class WebApi
         }).AllowAnonymous();
 
         var authed = api.MapGroup("").RequireAuthorization();
+        authed.AddEndpointFilter(async (context, next) =>
+        {
+            var user = CurrentUser(context.HttpContext, services);
+            if (user is not null && user.IsStaff && !StaffAllowed(context.HttpContext.Request))
+            {
+                return Results.Json(
+                    new { error = "Staff accounts can only look up, add, or renew members." },
+                    statusCode: StatusCodes.Status403Forbidden);
+            }
+
+            return await next(context);
+        });
         authed.MapGet("/auth/me", (HttpContext http) =>
         {
             var user = CurrentUser(http, services);
@@ -31,7 +43,7 @@ internal static class WebApi
 
         authed.MapGet("/dashboard", () => Results.Ok(services.Reports.GetDashboard()));
 
-        authed.MapGet("/members", (string? q, string? type, string? status, string? paid) =>
+        authed.MapGet("/members", (string? q, string? type, string? status, string? paid, HttpContext http) =>
         {
             MembershipType? parsedType = MembershipLabels.TryParseType(type, out var t) && type is not "All types" and not null and not ""
                 ? t
@@ -45,13 +57,24 @@ internal static class WebApi
                 "Unpaid" or "false" => false,
                 _ => null
             };
+            var user = CurrentUser(http, services);
+            if (user?.IsStaff == true)
+            {
+                if (string.IsNullOrWhiteSpace(q))
+                {
+                    return Results.Ok(Array.Empty<object>());
+                }
+
+                return Results.Ok(services.Members.Search(q, null, null, null).Select(StaffSearchCard));
+            }
+
             return Results.Ok(services.Members.Search(q, parsedType, parsedStatus, parsedPaid));
         });
 
         authed.MapGet("/members/sponsors", (string? excludeId, string? includeId) =>
             Results.Ok(services.Members.GetEligibleSponsors(ParseOptionalId(excludeId), ParseOptionalId(includeId))));
 
-        authed.MapGet("/members/{id:int}", (int id) =>
+        authed.MapGet("/members/{id:int}", (int id, HttpContext http) =>
         {
             var member = services.Members.Get(id);
             if (member is null)
@@ -59,7 +82,8 @@ internal static class WebApi
                 return Results.NotFound(new { error = "That member was not found." });
             }
 
-            return Results.Ok(MemberDetail(services, member));
+            var user = CurrentUser(http, services);
+            return Results.Ok(user?.IsStaff == true ? StaffMemberCard(services, member) : MemberDetail(services, member));
         });
 
         authed.MapPost("/members", (MemberSaveRequest request, HttpContext http) =>
@@ -97,6 +121,20 @@ internal static class WebApi
             }
 
             var user = CurrentUser(http, services);
+            var member = services.Members.Get(id) ?? throw new InvalidOperationException("That member was not found.");
+            if (user?.IsStaff == true)
+            {
+                if (member.IsLifeMember)
+                {
+                    throw new InvalidOperationException("Life members do not renew.");
+                }
+
+                if (member.Status is MemberStatus.Deceased or MemberStatus.Transferred)
+                {
+                    throw new InvalidOperationException("This membership cannot be renewed from the kiosk.");
+                }
+            }
+
             var payment = services.Payments.Record(
                 id,
                 request.PaymentDate,
@@ -256,22 +294,18 @@ internal static class WebApi
             });
             return Results.Ok(SettingsDto(services));
         }));
-        authed.MapGet("/officers", () => Results.Ok(services.Auth.ListUsers().Select(u => new
-        {
-            u.Id,
-            u.DisplayName,
-            u.Username
-        })));
+        authed.MapGet("/officers", () => Results.Ok(services.Auth.ListUsers().Select(OfficerAccountDto)));
         authed.MapPost("/officers", (OfficerSaveRequest request) => Run(() =>
         {
-            services.Auth.Register(request.DisplayName, request.Username, request.Password);
-            return Results.Ok(services.Auth.ListUsers().Select(u => new { u.Id, u.DisplayName, u.Username }));
+            var role = MembershipLabels.TryParseRole(request.Role, out var parsed) ? parsed : AccountRole.Officer;
+            services.Auth.Register(request.DisplayName, request.Username, request.Password, role);
+            return Results.Ok(services.Auth.ListUsers().Select(OfficerAccountDto));
         }));
         authed.MapDelete("/officers/{id:int}", (int id, HttpContext http) => Run(() =>
         {
             var user = CurrentUser(http, services) ?? throw new InvalidOperationException("Sign in to continue.");
             services.Auth.RemoveUser(id, user.Id);
-            return Results.Ok(services.Auth.ListUsers().Select(u => new { u.Id, u.DisplayName, u.Username }));
+            return Results.Ok(services.Auth.ListUsers().Select(OfficerAccountDto));
         }));
         authed.MapPost("/auth/password", (PasswordChangeRequest request, HttpContext http) => Run(() =>
         {
@@ -284,6 +318,7 @@ internal static class WebApi
             types = Enum.GetValues<MembershipType>().Select(t => new { value = t.ToString(), label = MembershipLabels.TypeName(t) }),
             statuses = Enum.GetValues<MemberStatus>().Select(s => new { value = s.ToString(), label = MembershipLabels.StatusName(s) }),
             methods = Enum.GetValues<PaymentMethod>().Select(m => new { value = m.ToString(), label = MembershipLabels.MethodName(m) }),
+            roles = Enum.GetValues<AccountRole>().Select(r => new { value = r.ToString(), label = MembershipLabels.RoleName(r) }),
             reports = new[]
             {
                 new { value = "roster", label = "Member roster" },
@@ -307,6 +342,7 @@ internal static class WebApi
         {
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(ClaimTypes.Name, user.DisplayName),
+            new Claim(ClaimTypes.Role, user.Role.ToString()),
             new Claim("username", user.Username)
         };
         await http.SignInAsync(
@@ -334,6 +370,24 @@ internal static class WebApi
         }
 
         var user = CurrentUser(http, services);
+        if (user?.IsStaff == true)
+        {
+            if (id != 0)
+            {
+                throw new InvalidOperationException("Staff accounts can add a member, but they cannot edit an existing record.");
+            }
+
+            status = MemberStatus.Active;
+            request = request with
+            {
+                Status = MemberStatus.Active.ToString(),
+                IsLifeMember = false,
+                IsGrandfathered = false,
+                Notes = null,
+                RecordOpeningPayment = true
+            };
+        }
+
         var saved = services.Members.Save(
             new Member
             {
@@ -342,7 +396,7 @@ internal static class WebApi
                 LastName = request.LastName ?? string.Empty,
                 Type = type,
                 Status = status,
-                JoinDate = request.JoinDate,
+                JoinDate = request.JoinDate == default ? DateTime.Today : request.JoinDate,
                 PeriodStart = request.PeriodStart,
                 PeriodEnd = request.PeriodEnd,
                 NationalMemberNumber = request.NationalMemberNumber,
@@ -363,7 +417,8 @@ internal static class WebApi
             request.OpeningAmount,
             method,
             user?.DisplayName);
-        return Results.Ok(MemberDetail(services, services.Members.Get(saved.Id)!));
+        var loaded = services.Members.Get(saved.Id)!;
+        return Results.Ok(user?.IsStaff == true ? StaffMemberCard(services, loaded) : MemberDetail(services, loaded));
     });
 
     private static object MemberDetail(AppServices services, Member member) => new
@@ -423,8 +478,128 @@ internal static class WebApi
         user.Id,
         user.DisplayName,
         user.Username,
+        role = user.Role.ToString(),
+        roleName = user.RoleName,
+        isStaff = user.IsStaff,
         postName
     };
+
+    private static object OfficerAccountDto(UserAccount user) => new
+    {
+        user.Id,
+        user.DisplayName,
+        user.Username,
+        role = user.Role.ToString(),
+        roleName = user.RoleName
+    };
+
+    private static object StaffMemberCard(AppServices services, Member member)
+    {
+        var today = DateTime.Today;
+        var paid = MembershipRules.IsPaidThrough(member, today);
+        return new
+        {
+            member.Id,
+            member.LocalMemberNumber,
+            member.FirstName,
+            member.LastName,
+            type = member.Type.ToString(),
+            typeName = MembershipLabels.TypeName(member.Type),
+            membershipTypeName = MembershipLabels.TypeName(member.Type),
+            status = member.Status.ToString(),
+            statusName = MembershipLabels.StatusName(member.Status),
+            paidLabel = member.IsLifeMember ? "Life" : paid ? "Paid" : "Unpaid",
+            isPaid = paid,
+            periodEnd = member.IsLifeMember ? MembershipRules.LifePeriodEnd : member.PeriodEnd,
+            periodEndLabel = member.IsLifeMember ? "Life" : member.PeriodEnd.ToString("MMM d, yyyy"),
+            phone = member.Phone ?? string.Empty,
+            email = member.Email ?? string.Empty,
+            member.IsLifeMember
+        };
+    }
+
+    private static object StaffSearchCard(MemberListItem row) => new
+    {
+        row.Id,
+        row.LocalMemberNumber,
+        row.FirstName,
+        row.LastName,
+        type = row.Type.ToString(),
+        typeName = row.MembershipTypeName,
+        membershipTypeName = row.MembershipTypeName,
+        status = row.Status.ToString(),
+        row.StatusName,
+        row.PaidLabel,
+        row.IsPaid,
+        row.PeriodEnd,
+        row.PeriodEndLabel,
+        row.Phone,
+        row.Email,
+        isLifeMember = row.PaidLabel == "Life"
+    };
+
+    private static bool StaffAllowed(HttpRequest request)
+    {
+        var path = request.Path.Value ?? string.Empty;
+        var method = request.Method;
+        if (path.Equals("/api/auth/me", StringComparison.OrdinalIgnoreCase) && HttpMethods.IsGet(method))
+        {
+            return true;
+        }
+
+        if (path.Equals("/api/auth/password", StringComparison.OrdinalIgnoreCase) && HttpMethods.IsPost(method))
+        {
+            return true;
+        }
+
+        if (path.Equals("/api/lookups", StringComparison.OrdinalIgnoreCase) && HttpMethods.IsGet(method))
+        {
+            return true;
+        }
+
+        if (path.Equals("/api/members", StringComparison.OrdinalIgnoreCase) &&
+            (HttpMethods.IsGet(method) || HttpMethods.IsPost(method)))
+        {
+            return true;
+        }
+
+        if (path.Equals("/api/members/sponsors", StringComparison.OrdinalIgnoreCase) && HttpMethods.IsGet(method))
+        {
+            return true;
+        }
+
+        if (path.Equals("/api/payments/quote-new", StringComparison.OrdinalIgnoreCase) && HttpMethods.IsGet(method))
+        {
+            return true;
+        }
+
+        var parts = path.Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length == 3 &&
+            parts[0].Equals("api", StringComparison.OrdinalIgnoreCase) &&
+            parts[1].Equals("members", StringComparison.OrdinalIgnoreCase) &&
+            int.TryParse(parts[2], out _) &&
+            HttpMethods.IsGet(method))
+        {
+            return true;
+        }
+
+        if (parts.Length == 4 &&
+            parts[0].Equals("api", StringComparison.OrdinalIgnoreCase) &&
+            parts[1].Equals("members", StringComparison.OrdinalIgnoreCase) &&
+            int.TryParse(parts[2], out _) &&
+            parts[3].Equals("quote", StringComparison.OrdinalIgnoreCase) &&
+            HttpMethods.IsGet(method))
+        {
+            return true;
+        }
+
+        return parts.Length == 4 &&
+            parts[0].Equals("api", StringComparison.OrdinalIgnoreCase) &&
+            parts[1].Equals("members", StringComparison.OrdinalIgnoreCase) &&
+            int.TryParse(parts[2], out _) &&
+            parts[3].Equals("payments", StringComparison.OrdinalIgnoreCase) &&
+            HttpMethods.IsPost(method);
+    }
 
     private static object SettingsDto(AppServices services)
     {
@@ -656,6 +831,6 @@ internal static class WebApi
         decimal ProrationFixedAmount,
         string[]? ProrationTypes);
     public sealed record NetworkSaveRequest(bool WebUiEnabled, bool ApiEnabled, string AccessMode, int Port);
-    public sealed record OfficerSaveRequest(string DisplayName, string Username, string Password);
+    public sealed record OfficerSaveRequest(string DisplayName, string Username, string Password, string? Role);
     public sealed record PasswordChangeRequest(string CurrentPassword, string NewPassword);
 }

@@ -38,6 +38,7 @@ public static class DatabaseInitializer
         EnsureDuesUnpaidColumn(db);
         EnsureAddedInAppColumn(db);
         EnsureNewMembershipPaymentColumn(db);
+        EnsureUserRoleColumn(db);
         Directory.CreateDirectory(DatabasePaths.ApplicationsDirectory(databasePath));
         Seed(db);
         LapseExpired(db, DateTime.Today);
@@ -95,6 +96,17 @@ public static class DatabaseInitializer
         db.Database.ExecuteSqlRaw("ALTER TABLE Payments ADD COLUMN IsNewMembership INTEGER NOT NULL DEFAULT 0;");
     }
 
+    public static void EnsureUserRoleColumn(MembershipDbContext db)
+    {
+        if (HasColumn(db, "Users", "Role"))
+        {
+            db.Database.ExecuteSqlRaw("UPDATE Users SET Role = 'Officer' WHERE Role IS NULL OR TRIM(Role) = '';");
+            return;
+        }
+
+        db.Database.ExecuteSqlRaw("ALTER TABLE Users ADD COLUMN Role TEXT NOT NULL DEFAULT 'Officer';");
+    }
+
     private static bool HasMemberColumn(MembershipDbContext db, string columnName) =>
         HasColumn(db, "Members", columnName);
 
@@ -107,9 +119,12 @@ public static class DatabaseInitializer
         }
 
         using var command = connection.CreateCommand();
-        command.CommandText = tableName == "Payments"
-            ? "PRAGMA table_info(Payments);"
-            : "PRAGMA table_info(Members);";
+        command.CommandText = tableName switch
+        {
+            "Payments" => "PRAGMA table_info(Payments);",
+            "Users" => "PRAGMA table_info(Users);",
+            _ => "PRAGMA table_info(Members);"
+        };
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {

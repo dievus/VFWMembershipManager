@@ -8,8 +8,6 @@
                         Command="{Binding RefreshCommand}" Margin="0" />
                 <StackPanel>
                     <TextBlock Text="Dashboard" Classes="pageTitle" />
-                    <TextBlock Text="Membership counts, lapsed members, and upcoming expirations."
-                               Classes="pageSubtitle" />
                 </StackPanel>
             </DockPanel>
 
