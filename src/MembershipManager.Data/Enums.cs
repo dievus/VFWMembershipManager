@@ -27,7 +27,42 @@ public enum PaymentMethod
 public enum AccountRole
 {
     Officer = 0,
-    Staff = 1
+    Staff = 1,
+    CanteenManager = 2
+}
+
+public enum InventoryCategory
+{
+    Beer = 0,
+    Liquor = 1,
+    Wine = 2,
+    SoftDrink = 3,
+    Snack = 4,
+    Other = 5
+}
+
+public enum InventoryUnit
+{
+    Each = 0,
+    Bottle = 1,
+    Can = 2,
+    Case = 3,
+    Keg = 4
+}
+
+public enum InventoryMovementKind
+{
+    Count = 0,
+    Sale = 1,
+    Receive = 2,
+    Adjust = 3
+}
+
+public enum InventoryOrderStatus
+{
+    Draft = 0,
+    Ordered = 1,
+    Received = 2
 }
 
 public static class MembershipLabels
@@ -62,8 +97,59 @@ public static class MembershipLabels
     public static string RoleName(AccountRole role) => role switch
     {
         AccountRole.Staff => "Staff",
+        AccountRole.CanteenManager => "Canteen Manager",
         _ => "Officer"
     };
+
+    public static string CategoryName(InventoryCategory category) => category switch
+    {
+        InventoryCategory.Beer => "Beer",
+        InventoryCategory.Liquor => "Liquor",
+        InventoryCategory.Wine => "Wine",
+        InventoryCategory.SoftDrink => "Soft drink",
+        InventoryCategory.Snack => "Snack",
+        _ => "Other"
+    };
+
+    public static string UnitName(InventoryUnit unit) => unit switch
+    {
+        InventoryUnit.Bottle => "Bottle",
+        InventoryUnit.Can => "Can",
+        InventoryUnit.Case => "Case",
+        InventoryUnit.Keg => "Keg",
+        _ => "Each"
+    };
+
+    public static bool TryParseCategory(string? value, out InventoryCategory category)
+    {
+        category = InventoryCategory.Other;
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return false;
+        }
+
+        var normalized = value.Trim().Replace("_", " ").Replace("-", " ");
+        if (normalized.Equals("Soft drink", StringComparison.OrdinalIgnoreCase) ||
+            normalized.Equals("Soda", StringComparison.OrdinalIgnoreCase))
+        {
+            category = InventoryCategory.SoftDrink;
+            return true;
+        }
+
+        return Enum.TryParse(normalized.Replace(" ", ""), true, out category);
+    }
+
+    public static bool TryParseUnit(string? value, out InventoryUnit unit)
+    {
+        unit = InventoryUnit.Each;
+        return !string.IsNullOrWhiteSpace(value) && Enum.TryParse(value.Trim(), true, out unit);
+    }
+
+    public static bool TryParseMovementKind(string? value, out InventoryMovementKind kind)
+    {
+        kind = InventoryMovementKind.Adjust;
+        return !string.IsNullOrWhiteSpace(value) && Enum.TryParse(value.Trim(), true, out kind);
+    }
 
     public static bool TryParseRole(string? value, out AccountRole role)
     {

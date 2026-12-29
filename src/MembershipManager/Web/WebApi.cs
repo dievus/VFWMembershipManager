@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 
 namespace MembershipManager.Web;
 
@@ -42,6 +43,22 @@ internal static class WebApi
                         statusCode: StatusCodes.Status403Forbidden);
                 }
 
+                if (user is not null && user.IsCanteenManager && !CanteenAllowed(context.HttpContext.Request))
+                {
+                    return Results.Json(
+                        new { error = "Canteen Manager accounts can only use inventory and inventory activity." },
+                        statusCode: StatusCodes.Status403Forbidden);
+                }
+
+                if (user is not null &&
+                    IsInventoryRequest(context.HttpContext.Request) &&
+                    (!user.CanManageInventory || !services.Plugins.IsEnabled(PluginRegistry.InventoryId)))
+                {
+                    return Results.Json(
+                        new { error = "Inventory is not available for this account." },
+                        statusCode: StatusCodes.Status403Forbidden);
+                }
+
                 return await next(context);
             }
             finally
@@ -54,11 +71,22 @@ internal static class WebApi
             var user = CurrentUser(http, services);
             return user is null
                 ? Results.Unauthorized()
-                : Results.Ok(OfficerDto(user, services.Settings.GetPostName()));
+                : Results.Ok(OfficerDto(user, services));
         });
 
         authed.MapGet("/dashboard", () => Results.Ok(services.Reports.GetDashboard()));
-        authed.MapGet("/activity", () => Results.Ok(services.Activity.Recent().Select(ActivityDto)));
+        authed.MapGet("/activity", (HttpContext http) =>
+        {
+            var user = CurrentUser(http, services);
+            var logs = services.Activity.Recent();
+            if (user?.IsCanteenManager == true)
+            {
+                logs = logs.Where(log => log.Action.StartsWith("Inventory", StringComparison.OrdinalIgnoreCase) ||
+                                         log.Action is "Signed in" or "Signed out").ToList();
+            }
+
+            return Results.Ok(logs.Select(ActivityDto));
+        });
 
         authed.MapGet("/members", (string? q, string? type, string? status, string? paid, HttpContext http) =>
         {
@@ -259,7 +287,13 @@ internal static class WebApi
             });
         }).DisableAntiforgery();
 
+        MapInventory(authed, services);
         authed.MapGet("/settings", () => Results.Ok(SettingsDto(services)));
+        authed.MapPut("/settings/plugins", (PluginSaveRequest request) => Run(() =>
+        {
+            services.Plugins.SetEnabled(PluginRegistry.InventoryId, request.InventoryEnabled);
+            return Results.Ok(SettingsDto(services));
+        }));
         authed.MapPut("/settings", (SettingsSaveRequest request) => Run(() =>
         {
             services.Settings.SetPostName(request.PostName);
@@ -336,6 +370,8 @@ internal static class WebApi
             statuses = Enum.GetValues<MemberStatus>().Select(s => new { value = s.ToString(), label = MembershipLabels.StatusName(s) }),
             methods = Enum.GetValues<PaymentMethod>().Select(m => new { value = m.ToString(), label = MembershipLabels.MethodName(m) }),
             roles = Enum.GetValues<AccountRole>().Select(r => new { value = r.ToString(), label = MembershipLabels.RoleName(r) }),
+            inventoryCategories = Enum.GetValues<InventoryCategory>().Select(c => new { value = c.ToString(), label = MembershipLabels.CategoryName(c) }),
+            inventoryUnits = Enum.GetValues<InventoryUnit>().Select(u => new { value = u.ToString(), label = MembershipLabels.UnitName(u) }),
             reports = new[]
             {
                 new { value = "roster", label = "Member roster" },
@@ -368,7 +404,7 @@ internal static class WebApi
         ActivityActor.User = user;
         services.Activity.Write("Signed in", $"{user.DisplayName} signed in on the web UI.");
         ActivityActor.User = null;
-        return Results.Ok(OfficerDto(user, services.Settings.GetPostName()));
+        return Results.Ok(OfficerDto(user, services));
     }
 
     private static IResult SaveMember(AppServices services, HttpContext http, MemberSaveRequest request, int id) => Run(() =>
@@ -504,7 +540,7 @@ internal static class WebApi
         log.MemberId
     };
 
-    private static object OfficerDto(UserAccount user, string postName) => new
+    private static object OfficerDto(UserAccount user, AppServices services) => new
     {
         user.Id,
         user.DisplayName,
@@ -512,7 +548,11 @@ internal static class WebApi
         role = user.Role.ToString(),
         roleName = user.RoleName,
         isStaff = user.IsStaff,
-        postName
+        isOfficer = user.IsOfficer,
+        isCanteenManager = user.IsCanteenManager,
+        canManageInventory = user.CanManageInventory && services.Plugins.IsEnabled(PluginRegistry.InventoryId),
+        inventoryEnabled = services.Plugins.IsEnabled(PluginRegistry.InventoryId),
+        postName = services.Settings.GetPostName()
     };
 
     private static object OfficerAccountDto(UserAccount user) => new
@@ -702,7 +742,9 @@ internal static class WebApi
             serverRunning = services.Web.IsRunning,
             serverStatus = services.Web.StatusText,
             accessUrls = services.Web.AccessUrls,
-            databasePath = services.DatabasePath
+            databasePath = services.DatabasePath,
+            inventoryEnabled = services.Plugins.IsEnabled(PluginRegistry.InventoryId),
+            plugins = services.Plugins.List().Select(plugin => new { plugin.Id, plugin.Name, plugin.NavLabel, plugin.Enabled })
         };
     }
 
@@ -908,4 +950,207 @@ internal static class WebApi
     public sealed record NetworkSaveRequest(bool WebUiEnabled, bool ApiEnabled, string AccessMode, int Port);
     public sealed record OfficerSaveRequest(string DisplayName, string Username, string Password, string? Role);
     public sealed record PasswordChangeRequest(string CurrentPassword, string NewPassword);
+    public sealed record PluginSaveRequest(bool InventoryEnabled);
+    public sealed record InventoryVendorSaveRequest(int Id, string? Name, string? ContactName, string? Phone, string? Email, string? TypicalOrderDay, string? Notes);
+    public sealed record InventoryItemSaveRequest(int Id, string? Sku, string? Name, string? Category, string? Unit, decimal OnHand, decimal ParLevel, decimal ReorderPoint, decimal UnitCost, int? VendorId);
+    public sealed record InventoryOrderQtyRequest(decimal OrderQty);
+
+    private static void MapInventory(RouteGroupBuilder authed, AppServices services)
+    {
+        authed.MapGet("/inventory/items", (string? q, string? category, bool lowStock = false) =>
+        {
+            InventoryCategory? parsed = MembershipLabels.TryParseCategory(category, out var value) && category is not "All categories" and not null and not ""
+                ? value
+                : null;
+            return Results.Ok(services.Inventory.ListItems(q, parsed, lowStock).Select(InventoryItemDto));
+        });
+        authed.MapPost("/inventory/items", (InventoryItemSaveRequest request, HttpContext http) => Run(() =>
+        {
+            var saved = services.Inventory.SaveItem(ToItem(request));
+            services.Activity.Write(request.Id == 0 ? "Inventory item added" : "Inventory item updated", $"{saved.Sku} {saved.Name}");
+            return Results.Ok(InventoryItemDto(saved));
+        }));
+        authed.MapGet("/inventory/vendors", () => Results.Ok(services.Inventory.ListVendors()));
+        authed.MapPost("/inventory/vendors", (InventoryVendorSaveRequest request) => Run(() =>
+        {
+            var saved = services.Inventory.SaveVendor(new InventoryVendor
+            {
+                Id = request.Id,
+                Name = request.Name ?? string.Empty,
+                ContactName = request.ContactName,
+                Phone = request.Phone,
+                Email = request.Email,
+                TypicalOrderDay = request.TypicalOrderDay,
+                Notes = request.Notes
+            });
+            services.Activity.Write("Inventory vendor saved", saved.Name);
+            return Results.Ok(saved);
+        }));
+        authed.MapGet("/inventory/orders", () => Results.Ok(services.Inventory.ListOrders().Select(InventoryOrderDto)));
+        authed.MapPost("/inventory/orders", () => Run(() =>
+        {
+            var orders = services.Inventory.BuildDraftOrders();
+            services.Activity.Write("Inventory orders created", $"Created {orders.Count} draft order(s).");
+            return Results.Ok(orders.Select(InventoryOrderDto));
+        }));
+        authed.MapPut("/inventory/order-lines/{id:int}", (int id, InventoryOrderQtyRequest request) => Run(() =>
+        {
+            services.Inventory.UpdateOrderLine(id, request.OrderQty);
+            services.Activity.Write("Inventory order updated", $"Updated order line {id}.");
+            return Results.Ok(new { ok = true });
+        }));
+        authed.MapPost("/inventory/orders/{id:int}/ordered", (int id) => Run(() =>
+        {
+            services.Inventory.MarkOrdered(id);
+            services.Activity.Write("Inventory order placed", $"Order {id} marked ordered.");
+            return Results.Ok(new { ok = true });
+        }));
+        authed.MapPost("/inventory/orders/{id:int}/received", (int id, HttpContext http) => Run(() =>
+        {
+            var user = CurrentUser(http, services);
+            services.Inventory.MarkReceived(id, user?.DisplayName);
+            services.Activity.Write("Inventory order received", $"Order {id} received into stock.");
+            return Results.Ok(new { ok = true });
+        }));
+        authed.MapGet("/inventory/export", (string format) => InventoryDownload(services, "stock", format));
+        authed.MapGet("/inventory/template", (string format) => InventoryDownload(services, "template", format));
+        authed.MapGet("/inventory/orders/export", (string format) => InventoryDownload(services, "orders", format));
+        authed.MapPost("/inventory/import", async (HttpRequest request, HttpContext http) =>
+        {
+            return await RunAsync(async () =>
+            {
+                var path = await SaveFormFile(request, null);
+                try
+                {
+                    var user = CurrentUser(http, services);
+                    var result = services.InventoryFiles.Import(path, user?.DisplayName);
+                    services.Activity.Write("Inventory imported", result.Summary);
+                    return Results.Ok(result);
+                }
+                finally
+                {
+                    TryDelete(path);
+                }
+            });
+        }).DisableAntiforgery();
+    }
+
+    private static IResult InventoryDownload(AppServices services, string kind, string format)
+    {
+        var excel = string.Equals(format, "xlsx", StringComparison.OrdinalIgnoreCase);
+        var path = TempFile(excel ? ".xlsx" : ".csv");
+        if (kind == "template")
+        {
+            services.InventoryFiles.WriteTemplate(path, excel);
+            return Download(path, excel ? "inventory_template.xlsx" : "inventory_template.csv");
+        }
+
+        if (kind == "orders")
+        {
+            services.InventoryFiles.WriteOrders(path, excel);
+            return Download(path, excel ? "inventory_orders.xlsx" : "inventory_orders.csv");
+        }
+
+        services.InventoryFiles.WriteStock(path, excel);
+        return Download(path, excel ? "inventory.xlsx" : "inventory.csv");
+    }
+
+    private static InventoryItem ToItem(InventoryItemSaveRequest request)
+    {
+        if (!MembershipLabels.TryParseCategory(request.Category, out var category))
+        {
+            category = InventoryCategory.Other;
+        }
+
+        if (!MembershipLabels.TryParseUnit(request.Unit, out var unit))
+        {
+            unit = InventoryUnit.Each;
+        }
+
+        return new InventoryItem
+        {
+            Id = request.Id,
+            Sku = request.Sku ?? string.Empty,
+            Name = request.Name ?? string.Empty,
+            Category = category,
+            Unit = unit,
+            OnHand = request.OnHand,
+            ParLevel = request.ParLevel,
+            ReorderPoint = request.ReorderPoint,
+            UnitCost = request.UnitCost,
+            VendorId = request.VendorId,
+            Active = true
+        };
+    }
+
+    private static object InventoryItemDto(InventoryItem item) => new
+    {
+        item.Id,
+        item.Sku,
+        item.Name,
+        category = item.Category.ToString(),
+        categoryName = MembershipLabels.CategoryName(item.Category),
+        unit = item.Unit.ToString(),
+        unitName = MembershipLabels.UnitName(item.Unit),
+        item.OnHand,
+        item.ParLevel,
+        item.ReorderPoint,
+        item.UnitCost,
+        item.VendorId,
+        vendorName = item.Vendor?.Name ?? string.Empty,
+        item.IsLowStock,
+        item.SuggestedOrderQty
+    };
+
+    private static object InventoryOrderDto(InventoryOrder order) => new
+    {
+        order.Id,
+        order.VendorId,
+        vendorName = order.Vendor?.Name ?? string.Empty,
+        status = order.Status.ToString(),
+        order.CreatedAt,
+        lines = order.Lines.Select(line => new
+        {
+            line.Id,
+            line.ItemId,
+            sku = line.Item?.Sku ?? string.Empty,
+            name = line.Item?.Name ?? string.Empty,
+            onHand = line.Item?.OnHand ?? 0,
+            line.SuggestedQty,
+            line.OrderQty
+        })
+    };
+
+    private static bool IsInventoryRequest(HttpRequest request)
+    {
+        var path = request.Path.Value ?? string.Empty;
+        return path.StartsWith("/api/inventory", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool CanteenAllowed(HttpRequest request)
+    {
+        var path = request.Path.Value ?? string.Empty;
+        var method = request.Method;
+        if (path.Equals("/api/auth/me", StringComparison.OrdinalIgnoreCase) && HttpMethods.IsGet(method))
+        {
+            return true;
+        }
+
+        if (path.Equals("/api/auth/password", StringComparison.OrdinalIgnoreCase) && HttpMethods.IsPost(method))
+        {
+            return true;
+        }
+
+        if (path.Equals("/api/lookups", StringComparison.OrdinalIgnoreCase) && HttpMethods.IsGet(method))
+        {
+            return true;
+        }
+
+        if (path.Equals("/api/activity", StringComparison.OrdinalIgnoreCase) && HttpMethods.IsGet(method))
+        {
+            return true;
+        }
+
+        return path.StartsWith("/api/inventory", StringComparison.OrdinalIgnoreCase);
+    }
 }

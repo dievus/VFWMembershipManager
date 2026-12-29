@@ -3,7 +3,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $windowsProject = Join-Path $root "src\MembershipManager\MembershipManager.csproj"
 $desktopProject = Join-Path $root "src\MembershipManager.Desktop\MembershipManager.Desktop.csproj"
 $publishRoot = Join-Path $root "publish"
-$version = "1.3.7"
+$version = "1.4.0"
 
 function Publish-Project([string]$project, [string]$rid, [string]$output, [bool]$singleFile) {
     if (Test-Path $output) {
@@ -36,9 +36,9 @@ function New-MacApp([string]$publishDir, [string]$appDir) {
 <plist version="1.0">
 <dict>
   <key>CFBundleName</key>
-  <string>VFW Membership Manager</string>
+  <string>VFW Post Manager</string>
   <key>CFBundleDisplayName</key>
-  <string>VFW Membership Manager</string>
+  <string>VFW Post Manager</string>
   <key>CFBundleIdentifier</key>
   <string>org.vfw.post2480.membership</string>
   <key>CFBundleVersion</key>
@@ -46,7 +46,7 @@ function New-MacApp([string]$publishDir, [string]$appDir) {
   <key>CFBundleShortVersionString</key>
   <string>$version</string>
   <key>CFBundleExecutable</key>
-  <string>MembershipManager</string>
+  <string>PostManager</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>LSMinimumSystemVersion</key>
@@ -64,21 +64,21 @@ function New-DebPackage([string]$linuxPublishDir, [string]$debPath) {
     if (Test-Path $stage) {
         Remove-Item $stage -Recurse -Force
     }
-    $opt = Join-Path $stage "opt\vfw-membership-manager"
+    $opt = Join-Path $stage "opt\vfw-post-manager"
     $bin = Join-Path $stage "usr\bin"
     $apps = Join-Path $stage "usr\share\applications"
     $debian = Join-Path $stage "DEBIAN"
     New-Item -ItemType Directory -Path $opt, $bin, $apps, $debian | Out-Null
     Copy-Item (Join-Path $linuxPublishDir "*") $opt -Recurse -Force
-    $launcher = "#!/bin/sh`nexec /opt/vfw-membership-manager/MembershipManager `"`$@`"`n"
-    [System.IO.File]::WriteAllText((Join-Path $bin "vfw-membership-manager"), $launcher)
-    $desktop = "[Desktop Entry]`nName=VFW Membership Manager`nComment=Local VFW post membership records`nExec=/opt/vfw-membership-manager/MembershipManager`nTerminal=false`nType=Application`nCategories=Office;`n"
-    [System.IO.File]::WriteAllText((Join-Path $apps "vfw-membership-manager.desktop"), $desktop)
-    $control = "Package: vfw-membership-manager`nVersion: $version`nSection: utils`nPriority: optional`nArchitecture: amd64`nDepends: libx11-6, libice6, libsm6, libfontconfig1`nMaintainer: VFW Post 2480`nDescription: Local VFW post membership manager`n Desktop application for membership records, dues, reports, and import/export.`n"
+    $launcher = "#!/bin/sh`nexec /opt/vfw-post-manager/PostManager `"`$@`"`n"
+    [System.IO.File]::WriteAllText((Join-Path $bin "vfw-post-manager"), $launcher)
+    $desktop = "[Desktop Entry]`nName=VFW Post Manager`nComment=Local VFW post membership and canteen records`nExec=/opt/vfw-post-manager/PostManager`nTerminal=false`nType=Application`nCategories=Office;`n"
+    [System.IO.File]::WriteAllText((Join-Path $apps "vfw-post-manager.desktop"), $desktop)
+    $control = "Package: vfw-post-manager`nVersion: $version`nSection: utils`nPriority: optional`nArchitecture: amd64`nDepends: libx11-6, libice6, libsm6, libfontconfig1`nMaintainer: VFW Post 2480`nDescription: Local VFW post manager`n Desktop application for membership records, dues, reports, inventory, and import/export.`n"
     [System.IO.File]::WriteAllText((Join-Path $debian "control"), $control)
 
     $wslDeb = (wsl -d Ubuntu-24.04 -- wslpath -a ($debPath -replace '\\', '/')).Trim()
-    wsl -d Ubuntu-24.04 -- bash -lc "rm -rf /tmp/vfw-deb && mkdir -p /tmp/vfw-deb && cp -a '$((wsl -d Ubuntu-24.04 -- wslpath -a ($stage -replace '\\', '/')).Trim())/.' /tmp/vfw-deb/ && find /tmp/vfw-deb -type d -exec chmod 755 {} + && find /tmp/vfw-deb -type f -exec chmod 644 {} + && chmod 755 /tmp/vfw-deb/DEBIAN /tmp/vfw-deb/opt/vfw-membership-manager/MembershipManager /tmp/vfw-deb/usr/bin/vfw-membership-manager && find /tmp/vfw-deb/opt/vfw-membership-manager -type f -name '*.so' -exec chmod 755 {} + && dpkg-deb --build /tmp/vfw-deb '$wslDeb'"
+    wsl -d Ubuntu-24.04 -- bash -lc "rm -rf /tmp/vfw-deb && mkdir -p /tmp/vfw-deb && cp -a '$((wsl -d Ubuntu-24.04 -- wslpath -a ($stage -replace '\\', '/')).Trim())/.' /tmp/vfw-deb/ && find /tmp/vfw-deb -type d -exec chmod 755 {} + && find /tmp/vfw-deb -type f -exec chmod 644 {} + && chmod 755 /tmp/vfw-deb/DEBIAN /tmp/vfw-deb/opt/vfw-post-manager/PostManager /tmp/vfw-deb/usr/bin/vfw-post-manager && find /tmp/vfw-deb/opt/vfw-post-manager -type f -name '*.so' -exec chmod 755 {} + && dpkg-deb --build /tmp/vfw-deb '$wslDeb'"
     if ($LASTEXITCODE -ne 0) {
         throw "Could not build the Debian package."
     }
@@ -92,17 +92,17 @@ $macArmOut = Join-Path $publishRoot "osx-arm64"
 $macIntelOut = Join-Path $publishRoot "osx-x64"
 
 Publish-Project $windowsProject "win-x64" $winOut $true
-Copy-Item (Join-Path $winOut "MembershipManager.exe") (Join-Path $publishRoot "MembershipManager.exe") -Force
+Copy-Item (Join-Path $winOut "PostManager.exe") (Join-Path $publishRoot "PostManager.exe") -Force
 
 Publish-Project $desktopProject "linux-x64" $linuxOut $false
-New-DebPackage $linuxOut (Join-Path $publishRoot "vfw-membership-manager_${version}_amd64.deb")
+New-DebPackage $linuxOut (Join-Path $publishRoot "vfw-post-manager_${version}_amd64.deb")
 
 Publish-Project $desktopProject "osx-arm64" $macArmOut $false
-New-MacApp $macArmOut (Join-Path $publishRoot "VFW Membership Manager-osx-arm64.app")
-wsl -d Ubuntu-24.04 -- bash -lc "chmod +x '$((wsl -d Ubuntu-24.04 -- wslpath -a ((Join-Path $publishRoot 'VFW Membership Manager-osx-arm64.app\Contents\MacOS\MembershipManager') -replace '\\','/')).Trim())' && find '$((wsl -d Ubuntu-24.04 -- wslpath -a ((Join-Path $publishRoot 'VFW Membership Manager-osx-arm64.app\Contents\MacOS') -replace '\\','/')).Trim())' -type f \\( -name '*.dylib' -o -name '*.so' \\) -exec chmod +x {} +"
+New-MacApp $macArmOut (Join-Path $publishRoot "VFW Post Manager-osx-arm64.app")
+wsl -d Ubuntu-24.04 -- bash -lc "chmod +x '$((wsl -d Ubuntu-24.04 -- wslpath -a ((Join-Path $publishRoot 'VFW Post Manager-osx-arm64.app\Contents\MacOS\PostManager') -replace '\\','/')).Trim())' && find '$((wsl -d Ubuntu-24.04 -- wslpath -a ((Join-Path $publishRoot 'VFW Post Manager-osx-arm64.app\Contents\MacOS') -replace '\\','/')).Trim())' -type f \\( -name '*.dylib' -o -name '*.so' \\) -exec chmod +x {} +"
 
 Publish-Project $desktopProject "osx-x64" $macIntelOut $false
-New-MacApp $macIntelOut (Join-Path $publishRoot "VFW Membership Manager-osx-x64.app")
-wsl -d Ubuntu-24.04 -- bash -lc "chmod +x '$((wsl -d Ubuntu-24.04 -- wslpath -a ((Join-Path $publishRoot 'VFW Membership Manager-osx-x64.app\Contents\MacOS\MembershipManager') -replace '\\','/')).Trim())' && find '$((wsl -d Ubuntu-24.04 -- wslpath -a ((Join-Path $publishRoot 'VFW Membership Manager-osx-x64.app\Contents\MacOS') -replace '\\','/')).Trim())' -type f \\( -name '*.dylib' -o -name '*.so' \\) -exec chmod +x {} +"
+New-MacApp $macIntelOut (Join-Path $publishRoot "VFW Post Manager-osx-x64.app")
+wsl -d Ubuntu-24.04 -- bash -lc "chmod +x '$((wsl -d Ubuntu-24.04 -- wslpath -a ((Join-Path $publishRoot 'VFW Post Manager-osx-x64.app\Contents\MacOS\PostManager') -replace '\\','/')).Trim())' && find '$((wsl -d Ubuntu-24.04 -- wslpath -a ((Join-Path $publishRoot 'VFW Post Manager-osx-x64.app\Contents\MacOS') -replace '\\','/')).Trim())' -type f \\( -name '*.dylib' -o -name '*.so' \\) -exec chmod +x {} +"
 
 Write-Host "Published Windows, Linux, and Mac builds to $publishRoot"

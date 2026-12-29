@@ -89,6 +89,16 @@ function render() {
     renderKiosk();
     return;
   }
+  const officer = !state.officer.isCanteenManager;
+  if (state.officer.isCanteenManager && !["inventory", "activity"].includes(state.page)) {
+    state.page = state.officer.canManageInventory ? "inventory" : "activity";
+  }
+  if (!officer && state.page === "inventory" && !state.officer.canManageInventory) {
+    state.page = "activity";
+  }
+  if (officer && state.page === "inventory" && !state.officer.canManageInventory) {
+    state.page = "dashboard";
+  }
   app.innerHTML = `
     <div class="shell${state.navOpen ? " nav-open" : ""}">
       <header class="topbar">
@@ -104,12 +114,13 @@ function render() {
           <div class="post">${escapeHtml(state.officer.postName)}</div>
           <div class="officer">${escapeHtml(state.officer.displayName)}</div>
         </div>
-        ${navButton("dashboard", "Dashboard")}
-        ${navButton("members", "Members")}
-        ${navButton("reports", "Reports")}
-        ${navButton("import", "Import / Export")}
+        ${officer ? navButton("dashboard", "Dashboard") : ""}
+        ${officer ? navButton("members", "Members") : ""}
+        ${officer ? navButton("reports", "Reports") : ""}
+        ${officer ? navButton("import", "Import / Export") : ""}
+        ${state.officer.canManageInventory ? navButton("inventory", "Inventory") : ""}
         ${navButton("activity", "Activity")}
-        ${navButton("settings", "Settings")}
+        ${officer ? navButton("settings", "Settings") : ""}
         <div class="spacer"></div>
         <button id="signOut">Sign out</button>
       </aside>
@@ -127,6 +138,7 @@ function render() {
   if (state.page === "members") renderMembers(page);
   if (state.page === "reports") renderReports(page);
   if (state.page === "import") renderImport(page);
+  if (state.page === "inventory") renderInventory(page);
   if (state.page === "activity") renderActivity(page);
   if (state.page === "settings") renderSettings(page);
 }
@@ -145,7 +157,7 @@ function renderLogin() {
     <div class="login-wrap">
       <form class="login-card" id="loginForm">
         <div class="brand">VFW POST</div>
-        <h1>Membership Manager</h1>
+        <h1>Post Manager</h1>
         <label>Username</label>
         <input name="username" autocomplete="username" required />
         <label>Password</label>
@@ -163,6 +175,9 @@ function renderLogin() {
         body: JSON.stringify({ username: form.get("username"), password: form.get("password") })
       });
       state.lookups = await api("/api/lookups");
+      state.page = state.officer.isCanteenManager
+        ? (state.officer.canManageInventory ? "inventory" : "activity")
+        : "dashboard";
       render();
     } catch (error) {
       document.getElementById("loginError").textContent = error.message;
@@ -511,6 +526,224 @@ function reportQueryString(format) {
   return query ? `?${query}` : "";
 }
 
+async function renderInventory(page) {
+  page.innerHTML = `<p class="muted">Loading inventory...</p>`;
+  const [items, vendors, orders] = await Promise.all([
+    api("/api/inventory/items"),
+    api("/api/inventory/vendors"),
+    api("/api/inventory/orders")
+  ]);
+  const categories = state.lookups.inventoryCategories || [];
+  const units = state.lookups.inventoryUnits || [];
+  page.innerHTML = `
+    <h1>Inventory</h1>
+    <p class="subtitle">Track canteen stock, import daily counts or sales, and build vendor order lists.</p>
+    <div class="toolbar">
+      <div class="actions">
+        <button class="primary" id="importInventory">Import daily update</button>
+        <button class="secondary" id="exportInventory">Export stock</button>
+        <button class="secondary" id="inventoryTemplate">Download template</button>
+        <button class="secondary" id="buildOrders">Build order list</button>
+        <button class="secondary" id="exportOrders">Export order list</button>
+      </div>
+    </div>
+    <p class="error" id="inventoryError"></p>
+    <p class="ok" id="inventoryStatus"></p>
+    <div class="card" style="margin-bottom:12px">
+      <h2>Stock</h2>
+      <div class="toolbar">
+        <input class="grow" id="inventorySearch" placeholder="Search" />
+        <select id="inventoryCategory"><option>All categories</option>${categories.map(c => `<option value="${c.value}">${c.label}</option>`).join("")}</select>
+        <label class="check"><input type="checkbox" id="lowStockOnly" /> Low stock only</label>
+      </div>
+      <div id="inventoryTable"></div>
+    </div>
+    <form class="card" id="itemForm" style="margin-bottom:12px">
+      <h2>Item</h2>
+      <input type="hidden" name="id" value="0" />
+      <div class="grid-4">
+        ${field("SKU", "sku", "")}
+        ${field("Name", "name", "")}
+        <div><label>Category</label><select name="category">${categories.map(c => `<option value="${c.value}">${c.label}</option>`).join("")}</select></div>
+        <div><label>Unit</label><select name="unit">${units.map(u => `<option value="${u.value}">${u.label}</option>`).join("")}</select></div>
+        ${field("On hand", "onHand", "0")}
+        ${field("Par level", "parLevel", "0")}
+        ${field("Reorder point", "reorderPoint", "0")}
+        ${field("Unit cost", "unitCost", "0")}
+        <div><label>Vendor</label><select name="vendorId"><option value="">None</option>${vendors.map(v => `<option value="${v.id}">${escapeHtml(v.name)}</option>`).join("")}</select></div>
+      </div>
+      <button class="primary" type="submit">Save item</button>
+    </form>
+    <form class="card" id="vendorForm" style="margin-bottom:12px">
+      <h2>Vendors</h2>
+      ${table(["Name", "Contact", "Phone", "Email", "Order day"], vendors.map(v => [v.name, v.contactName, v.phone, v.email, v.typicalOrderDay]))}
+      <div class="grid-4" style="margin-top:12px">
+        ${field("Name", "name", "")}
+        ${field("Contact", "contactName", "")}
+        ${field("Phone", "phone", "")}
+        ${field("Email", "email", "")}
+        ${field("Typical order day", "typicalOrderDay", "")}
+      </div>
+      <button class="primary" type="submit">Save vendor</button>
+    </form>
+    <div class="card">
+      <h2>Orders</h2>
+      ${orders.map(order => `
+        <div class="card" style="margin-bottom:8px">
+          <strong>${escapeHtml(order.vendorName)}</strong> · ${escapeHtml(order.status)}
+          <div class="actions" style="margin:8px 0">
+            ${order.status === "Draft" ? `<button class="secondary" data-ordered="${order.id}">Mark ordered</button>` : ""}
+            ${order.status === "Ordered" ? `<button class="primary" data-received="${order.id}">Mark received</button>` : ""}
+          </div>
+          ${(order.lines || []).map(line => `
+            <div class="row">
+              <span>${escapeHtml(line.sku)} ${escapeHtml(line.name)} · suggested ${line.suggestedQty}</span>
+              <input data-line="${line.id}" value="${line.orderQty}" ${order.status === "Draft" ? "" : "disabled"} style="width:80px" />
+              ${order.status === "Draft" ? `<button class="secondary" data-save-line="${line.id}">Save qty</button>` : ""}
+            </div>`).join("")}
+        </div>`).join("") || `<p class="muted">No orders yet.</p>`}
+    </div>`;
+
+  const reloadItems = async () => {
+    const params = new URLSearchParams({
+      q: document.getElementById("inventorySearch").value,
+      category: document.getElementById("inventoryCategory").value,
+      lowStock: document.getElementById("lowStockOnly").checked
+    });
+    const rows = await api("/api/inventory/items?" + params.toString());
+    document.getElementById("inventoryTable").innerHTML = table(
+      ["SKU", "Name", "Category", "Unit", "On hand", "Par", "Reorder", "Vendor"],
+      rows.map(row => [row.sku, row.name, row.categoryName, row.unitName, row.onHand, row.parLevel, row.reorderPoint, row.vendorName]));
+    document.querySelectorAll("#inventoryTable tbody tr").forEach((tr, index) => {
+      tr.onclick = () => {
+        const row = rows[index];
+        const form = document.getElementById("itemForm");
+        form.id.value = row.id;
+        form.sku.value = row.sku;
+        form.name.value = row.name;
+        form.category.value = row.category;
+        form.unit.value = row.unit;
+        form.onHand.value = row.onHand;
+        form.parLevel.value = row.parLevel;
+        form.reorderPoint.value = row.reorderPoint;
+        form.unitCost.value = row.unitCost;
+        form.vendorId.value = row.vendorId || "";
+      };
+    });
+  };
+  await reloadItems();
+  ["inventorySearch", "inventoryCategory", "lowStockOnly"].forEach(id => {
+    document.getElementById(id).oninput = reloadItems;
+    document.getElementById(id).onchange = reloadItems;
+  });
+  document.getElementById("exportInventory").onclick = () => download("/api/inventory/export?format=csv");
+  document.getElementById("inventoryTemplate").onclick = () => download("/api/inventory/template?format=csv");
+  document.getElementById("exportOrders").onclick = () => download("/api/inventory/orders/export?format=csv");
+  document.getElementById("importInventory").onclick = () => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".csv,.xlsx";
+    input.onchange = async () => {
+      if (!input.files[0]) return;
+      const body = new FormData();
+      body.append("file", input.files[0]);
+      try {
+        const result = await api("/api/inventory/import", { method: "POST", body });
+        document.getElementById("inventoryStatus").textContent = result.summary;
+        document.getElementById("inventoryError").textContent = (result.errors || []).join(" ");
+        renderInventory(page);
+      } catch (error) {
+        document.getElementById("inventoryError").textContent = error.message;
+      }
+    };
+    input.click();
+  };
+  document.getElementById("buildOrders").onclick = async () => {
+    try {
+      await api("/api/inventory/orders", { method: "POST", body: "{}" });
+      renderInventory(page);
+    } catch (error) {
+      document.getElementById("inventoryError").textContent = error.message;
+    }
+  };
+  document.getElementById("itemForm").onsubmit = async event => {
+    event.preventDefault();
+    const form = event.target;
+    try {
+      await api("/api/inventory/items", {
+        method: "POST",
+        body: JSON.stringify({
+          id: Number(form.id.value || 0),
+          sku: form.sku.value,
+          name: form.name.value,
+          category: form.category.value,
+          unit: form.unit.value,
+          onHand: Number(form.onHand.value),
+          parLevel: Number(form.parLevel.value),
+          reorderPoint: Number(form.reorderPoint.value),
+          unitCost: Number(form.unitCost.value),
+          vendorId: form.vendorId.value ? Number(form.vendorId.value) : null
+        })
+      });
+      renderInventory(page);
+    } catch (error) {
+      document.getElementById("inventoryError").textContent = error.message;
+    }
+  };
+  document.getElementById("vendorForm").onsubmit = async event => {
+    event.preventDefault();
+    const form = event.target;
+    try {
+      await api("/api/inventory/vendors", {
+        method: "POST",
+        body: JSON.stringify({
+          id: 0,
+          name: form.name.value,
+          contactName: form.contactName.value,
+          phone: form.phone.value,
+          email: form.email.value,
+          typicalOrderDay: form.typicalOrderDay.value
+        })
+      });
+      renderInventory(page);
+    } catch (error) {
+      document.getElementById("inventoryError").textContent = error.message;
+    }
+  };
+  page.querySelectorAll("[data-save-line]").forEach(button => {
+    button.onclick = async () => {
+      const id = button.dataset.saveLine;
+      const qty = page.querySelector(`[data-line="${id}"]`).value;
+      try {
+        await api(`/api/inventory/order-lines/${id}`, { method: "PUT", body: JSON.stringify({ orderQty: Number(qty) }) });
+        renderInventory(page);
+      } catch (error) {
+        document.getElementById("inventoryError").textContent = error.message;
+      }
+    };
+  });
+  page.querySelectorAll("[data-ordered]").forEach(button => {
+    button.onclick = async () => {
+      try {
+        await api(`/api/inventory/orders/${button.dataset.ordered}/ordered`, { method: "POST", body: "{}" });
+        renderInventory(page);
+      } catch (error) {
+        document.getElementById("inventoryError").textContent = error.message;
+      }
+    };
+  });
+  page.querySelectorAll("[data-received]").forEach(button => {
+    button.onclick = async () => {
+      try {
+        await api(`/api/inventory/orders/${button.dataset.received}/received`, { method: "POST", body: "{}" });
+        renderInventory(page);
+      } catch (error) {
+        document.getElementById("inventoryError").textContent = error.message;
+      }
+    };
+  });
+}
+
 async function renderActivity(page) {
   page.innerHTML = `<p class="muted">Loading activity...</p>`;
   const rows = await api("/api/activity");
@@ -683,6 +916,11 @@ async function renderSettings(page) {
       </div>
       <button class="primary" type="submit">Save post, dues, and proration</button>
     </form>
+    <form class="card" id="pluginForm" style="margin-bottom:12px">
+      <h2>Plugins</h2>
+      <label class="check"><input type="checkbox" name="inventoryEnabled" ${settings.inventoryEnabled ? "checked" : ""} /> Enable Inventory</label>
+      <button class="primary" type="submit">Save plugins</button>
+    </form>
     <form class="card" id="networkForm" style="margin-bottom:12px">
       <h2>Network</h2>
       <label class="check"><input type="checkbox" name="webUiEnabled" ${settings.webUiEnabled ? "checked" : ""} /> Enable web UI</label>
@@ -742,6 +980,21 @@ async function renderSettings(page) {
       });
       state.officer.postName = form.postName.value;
       document.getElementById("settingsStatus").textContent = "Post name, dues amounts, and proration saved.";
+    } catch (error) {
+      document.getElementById("settingsError").textContent = error.message;
+    }
+  };
+  document.getElementById("pluginForm").onsubmit = async event => {
+    event.preventDefault();
+    try {
+      const saved = await api("/api/settings/plugins", {
+        method: "PUT",
+        body: JSON.stringify({ inventoryEnabled: event.target.inventoryEnabled.checked })
+      });
+      state.officer.inventoryEnabled = saved.inventoryEnabled;
+      state.officer.canManageInventory = saved.inventoryEnabled;
+      document.getElementById("settingsStatus").textContent = saved.inventoryEnabled ? "Inventory is on." : "Inventory is off.";
+      render();
     } catch (error) {
       document.getElementById("settingsError").textContent = error.message;
     }

@@ -13,7 +13,7 @@ public partial class LoginViewModel : ObservableObject
     {
         _services = services;
         IsSetup = !services.Auth.HasUsers();
-        Title = IsSetup ? "Create the first officer account" : "Officer sign in";
+        Title = IsSetup ? "Create the first officer account" : "Sign in";
         Subtitle = string.Empty;
     }
 
@@ -48,7 +48,7 @@ public partial class LoginViewModel : ObservableObject
             {
                 SignedInUser = _services.Auth.Login(Username, Password)
                     ?? throw new InvalidOperationException("Username or password is incorrect.");
-                if (SignedInUser.IsStaff)
+                if (!SignedInUser.CanUseDesktop)
                 {
                     SignedInUser = null;
                     throw new InvalidOperationException("Staff accounts use the web kiosk. Sign in from a browser.");

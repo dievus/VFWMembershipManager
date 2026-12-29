@@ -8,12 +8,73 @@ public static class DatabasePaths
     public static string DirectoryPath =>
         Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "VfwPostManager");
+
+    public static string LegacyDirectoryPath =>
+        Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "VfwMembershipManager");
 
     public static string DatabaseFile => Path.Combine(DirectoryPath, "membership.db");
 
     public static string ApplicationsDirectory(string databasePath) =>
         Path.Combine(Path.GetDirectoryName(databasePath) ?? DirectoryPath, "applications");
+
+    public static void MigrateLegacyDataIfNeeded() =>
+        MigrateLegacyDataIfNeeded(DirectoryPath, LegacyDirectoryPath);
+
+    public static void MigrateLegacyDataIfNeeded(string newDirectory, string legacyDirectory)
+    {
+        var newDatabase = Path.Combine(newDirectory, "membership.db");
+        if (File.Exists(newDatabase))
+        {
+            return;
+        }
+
+        var legacyDatabase = Path.Combine(legacyDirectory, "membership.db");
+        if (!File.Exists(legacyDatabase))
+        {
+            return;
+        }
+
+        Directory.CreateDirectory(newDirectory);
+        File.Copy(legacyDatabase, newDatabase, overwrite: false);
+        CopyIfExists(Path.Combine(legacyDirectory, "web-https.pfx"), Path.Combine(newDirectory, "web-https.pfx"));
+        CopyIfExists(Path.Combine(legacyDirectory, "web-https.cer"), Path.Combine(newDirectory, "web-https.cer"));
+
+        var legacyApplications = Path.Combine(legacyDirectory, "applications");
+        if (Directory.Exists(legacyApplications))
+        {
+            CopyDirectory(legacyApplications, Path.Combine(newDirectory, "applications"));
+        }
+    }
+
+    private static void CopyIfExists(string source, string destination)
+    {
+        if (File.Exists(source) && !File.Exists(destination))
+        {
+            File.Copy(source, destination);
+        }
+    }
+
+    private static void CopyDirectory(string source, string destination)
+    {
+        Directory.CreateDirectory(destination);
+        foreach (var directory in Directory.GetDirectories(source, "*", SearchOption.AllDirectories))
+        {
+            Directory.CreateDirectory(Path.Combine(destination, Path.GetRelativePath(source, directory)));
+        }
+
+        foreach (var file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
+        {
+            var target = Path.Combine(destination, Path.GetRelativePath(source, file));
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            if (!File.Exists(target))
+            {
+                File.Copy(file, target);
+            }
+        }
+    }
 }
 
 public static class DatabaseInitializer
@@ -40,6 +101,7 @@ public static class DatabaseInitializer
         EnsureNewMembershipPaymentColumn(db);
         EnsureUserRoleColumn(db);
         EnsureActivityLogTable(db);
+        EnsureInventoryTables(db);
         Directory.CreateDirectory(DatabasePaths.ApplicationsDirectory(databasePath));
         Seed(db);
         LapseExpired(db, DateTime.Today);
@@ -114,6 +176,79 @@ public static class DatabaseInitializer
             """);
         db.Database.ExecuteSqlRaw(
             "CREATE INDEX IF NOT EXISTS IX_ActivityLogs_OccurredAt ON ActivityLogs (OccurredAt);");
+    }
+
+    public static void EnsureInventoryTables(MembershipDbContext db)
+    {
+        db.Database.ExecuteSqlRaw(
+            """
+            CREATE TABLE IF NOT EXISTS InventoryVendors (
+                Id INTEGER NOT NULL CONSTRAINT PK_InventoryVendors PRIMARY KEY AUTOINCREMENT,
+                Name TEXT NOT NULL,
+                ContactName TEXT NULL,
+                Phone TEXT NULL,
+                Email TEXT NULL,
+                TypicalOrderDay TEXT NULL,
+                Notes TEXT NULL
+            );
+            """);
+        db.Database.ExecuteSqlRaw(
+            """
+            CREATE TABLE IF NOT EXISTS InventoryItems (
+                Id INTEGER NOT NULL CONSTRAINT PK_InventoryItems PRIMARY KEY AUTOINCREMENT,
+                Sku TEXT NOT NULL,
+                Name TEXT NOT NULL,
+                Category TEXT NOT NULL,
+                Unit TEXT NOT NULL,
+                OnHand TEXT NOT NULL,
+                ParLevel TEXT NOT NULL,
+                ReorderPoint TEXT NOT NULL,
+                UnitCost TEXT NOT NULL,
+                VendorId INTEGER NULL,
+                Active INTEGER NOT NULL,
+                UpdatedAt TEXT NOT NULL,
+                CONSTRAINT FK_InventoryItems_InventoryVendors_VendorId FOREIGN KEY (VendorId) REFERENCES InventoryVendors (Id) ON DELETE SET NULL
+            );
+            """);
+        db.Database.ExecuteSqlRaw(
+            "CREATE UNIQUE INDEX IF NOT EXISTS IX_InventoryItems_Sku ON InventoryItems (Sku);");
+        db.Database.ExecuteSqlRaw(
+            """
+            CREATE TABLE IF NOT EXISTS InventoryMovements (
+                Id INTEGER NOT NULL CONSTRAINT PK_InventoryMovements PRIMARY KEY AUTOINCREMENT,
+                ItemId INTEGER NOT NULL,
+                OccurredAt TEXT NOT NULL,
+                Kind TEXT NOT NULL,
+                Quantity TEXT NOT NULL,
+                OnHandAfter TEXT NOT NULL,
+                Notes TEXT NULL,
+                RecordedBy TEXT NULL,
+                CONSTRAINT FK_InventoryMovements_InventoryItems_ItemId FOREIGN KEY (ItemId) REFERENCES InventoryItems (Id) ON DELETE CASCADE
+            );
+            """);
+        db.Database.ExecuteSqlRaw(
+            """
+            CREATE TABLE IF NOT EXISTS InventoryOrders (
+                Id INTEGER NOT NULL CONSTRAINT PK_InventoryOrders PRIMARY KEY AUTOINCREMENT,
+                VendorId INTEGER NOT NULL,
+                CreatedAt TEXT NOT NULL,
+                Status TEXT NOT NULL,
+                Notes TEXT NULL,
+                CONSTRAINT FK_InventoryOrders_InventoryVendors_VendorId FOREIGN KEY (VendorId) REFERENCES InventoryVendors (Id) ON DELETE RESTRICT
+            );
+            """);
+        db.Database.ExecuteSqlRaw(
+            """
+            CREATE TABLE IF NOT EXISTS InventoryOrderLines (
+                Id INTEGER NOT NULL CONSTRAINT PK_InventoryOrderLines PRIMARY KEY AUTOINCREMENT,
+                OrderId INTEGER NOT NULL,
+                ItemId INTEGER NOT NULL,
+                SuggestedQty TEXT NOT NULL,
+                OrderQty TEXT NOT NULL,
+                CONSTRAINT FK_InventoryOrderLines_InventoryOrders_OrderId FOREIGN KEY (OrderId) REFERENCES InventoryOrders (Id) ON DELETE CASCADE,
+                CONSTRAINT FK_InventoryOrderLines_InventoryItems_ItemId FOREIGN KEY (ItemId) REFERENCES InventoryItems (Id) ON DELETE RESTRICT
+            );
+            """);
     }
 
     public static void EnsureUserRoleColumn(MembershipDbContext db)

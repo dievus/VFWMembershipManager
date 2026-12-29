@@ -35,7 +35,8 @@ public partial class SettingsViewModel : ObservableObject
         RoleOptions =
         [
             new OptionItem<AccountRole>(AccountRole.Officer, "Officer"),
-            new OptionItem<AccountRole>(AccountRole.Staff, "Staff")
+            new OptionItem<AccountRole>(AccountRole.Staff, "Staff"),
+            new OptionItem<AccountRole>(AccountRole.CanteenManager, "Canteen Manager")
         ];
         SelectedRole = RoleOptions[0];
         Load();
@@ -77,6 +78,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string webPort = NetworkSettings.DefaultPort.ToString();
     [ObservableProperty] private string webStatus = "The web server is off.";
     [ObservableProperty] private string webUrls = string.Empty;
+    [ObservableProperty] private bool inventoryEnabled = true;
 
     [RelayCommand]
     private void Load()
@@ -105,6 +107,7 @@ public partial class SettingsViewModel : ObservableObject
         SelectedAccessMode = AccessModeOptions.FirstOrDefault(m => m.Value == network.AccessMode) ?? AccessModeOptions[0];
         WebPort = network.Port.ToString();
         RefreshWebStatus();
+        InventoryEnabled = _services.Plugins.IsEnabled(PluginRegistry.InventoryId);
     }
 
     [RelayCommand]
@@ -171,6 +174,22 @@ public partial class SettingsViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private void SavePlugins()
+    {
+        ErrorMessage = string.Empty;
+        try
+        {
+            _services.Plugins.SetEnabled(PluginRegistry.InventoryId, InventoryEnabled);
+            _onSaved();
+            StatusMessage = InventoryEnabled ? "Inventory is on." : "Inventory is off.";
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+    }
+
+    [RelayCommand]
     private void AddOfficer()
     {
         ErrorMessage = string.Empty;
@@ -181,7 +200,7 @@ public partial class SettingsViewModel : ObservableObject
             NewUsername = string.Empty;
             NewPassword = string.Empty;
             Load();
-            StatusMessage = SelectedRole.Value == AccountRole.Staff ? "Staff account added." : "Officer account added.";
+            StatusMessage = $"{MembershipLabels.RoleName(SelectedRole.Value)} account added.";
         }
         catch (Exception ex)
         {

@@ -14,10 +14,11 @@ public partial class App : Application
         base.OnStartup(e);
         DispatcherUnhandledException += (_, args) =>
         {
-            MessageBox.Show(args.Exception.Message, "VFW Membership Manager", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(args.Exception.Message, "VFW Post Manager", MessageBoxButton.OK, MessageBoxImage.Error);
             args.Handled = true;
         };
 
+        DatabasePaths.MigrateLegacyDataIfNeeded();
         DatabaseInitializer.Initialize(DatabasePaths.DatabaseFile);
         _services = new AppServices(DatabasePaths.DatabaseFile);
         _services.Web.ApplySoon();

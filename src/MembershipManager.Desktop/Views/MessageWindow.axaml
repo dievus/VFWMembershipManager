@@ -5,7 +5,7 @@
         SizeToContent="Height"
         CanResize="False"
         WindowStartupLocation="CenterOwner"
-        Title="VFW Membership Manager">
+        Title="VFW Post Manager">
     <StackPanel Margin="20">
         <TextBlock x:Name="MessageText" TextWrapping="Wrap" Margin="0,0,0,16" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

@@ -1,7 +1,7 @@
 <Window x:Class="MembershipManager.LoginWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="VFW Membership Manager"
+        Title="VFW Post Manager"
         Height="560" Width="480"
         WindowStartupLocation="CenterScreen"
         ResizeMode="CanMinimize"
@@ -13,7 +13,7 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <StackPanel>
-            <TextBlock Text="VFW Membership Manager" FontSize="22" FontWeight="SemiBold" />
+            <TextBlock Text="VFW Post Manager" FontSize="22" FontWeight="SemiBold" />
             <TextBlock Text="{Binding Title}" FontSize="16" Margin="0,16,0,12" />
         </StackPanel>
         <StackPanel Grid.Row="1">

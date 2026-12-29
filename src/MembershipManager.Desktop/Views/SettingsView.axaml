@@ -116,6 +116,16 @@
 
             <Border Classes="card" Margin="0,0,0,12">
                 <StackPanel>
+                    <TextBlock Text="Plugins" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <CheckBox Content="Enable Inventory" IsChecked="{Binding InventoryEnabled}" Margin="0,0,0,10"
+                              AutomationProperties.AutomationId="InventoryEnabledBox" />
+                    <Button Content="Save plugins" Classes="primary" Command="{Binding SavePluginsCommand}"
+                            HorizontalAlignment="Left" AutomationProperties.AutomationId="SavePluginsButton" />
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card" Margin="0,0,0,12">
+                <StackPanel>
                     <TextBlock Text="Accounts" FontWeight="SemiBold" Margin="0,0,0,8" />
                     <DataGrid ItemsSource="{Binding Officers}" SelectedItem="{Binding SelectedOfficer}" Height="140" Margin="0,0,0,10">
                         <DataGrid.Columns>

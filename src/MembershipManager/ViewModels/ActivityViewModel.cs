@@ -28,7 +28,14 @@ public partial class ActivityViewModel : ObservableObject
 
     private void Load()
     {
-        _all = _services.Activity.Recent().Select(ActivityRow.From).ToList();
+        var logs = _services.Activity.Recent();
+        if (_services.CurrentUser?.IsCanteenManager == true)
+        {
+            logs = logs.Where(log => log.Action.StartsWith("Inventory", StringComparison.OrdinalIgnoreCase) ||
+                                     log.Action is "Signed in" or "Signed out").ToList();
+        }
+
+        _all = logs.Select(ActivityRow.From).ToList();
         ApplyFilter();
     }
 

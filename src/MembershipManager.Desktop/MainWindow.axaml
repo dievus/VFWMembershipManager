@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="MembershipManager.MainWindow"
-        Title="VFW Membership Manager"
+        Title="VFW Post Manager"
         Height="760" Width="1180"
         MinHeight="640" MinWidth="980"
         WindowStartupLocation="CenterScreen">
@@ -19,16 +19,25 @@
                 </StackPanel>
                 <StackPanel>
                     <Button Content="Dashboard" Classes="nav" Command="{Binding ShowDashboardCommand}"
+                            IsVisible="{Binding ShowMembershipNav}"
                             AutomationProperties.AutomationId="NavDashboard" />
                     <Button Content="Members" Classes="nav" Command="{Binding ShowMembersCommand}"
+                            IsVisible="{Binding ShowMembershipNav}"
                             AutomationProperties.AutomationId="NavMembers" />
                     <Button Content="Reports" Classes="nav" Command="{Binding ShowReportsCommand}"
+                            IsVisible="{Binding ShowMembershipNav}"
                             AutomationProperties.AutomationId="NavReports" />
                     <Button Content="Import / Export" Classes="nav" Command="{Binding ShowImportExportCommand}"
+                            IsVisible="{Binding ShowMembershipNav}"
                             AutomationProperties.AutomationId="NavImportExport" />
+                    <Button Content="Inventory" Classes="nav" Command="{Binding ShowInventoryCommand}"
+                            IsVisible="{Binding ShowInventoryNav}"
+                            AutomationProperties.AutomationId="NavInventory" />
                     <Button Content="Activity" Classes="nav" Command="{Binding ShowActivityCommand}"
+                            IsVisible="{Binding ShowActivityNav}"
                             AutomationProperties.AutomationId="NavActivity" />
                     <Button Content="Settings" Classes="nav" Command="{Binding ShowSettingsCommand}"
+                            IsVisible="{Binding ShowMembershipNav}"
                             AutomationProperties.AutomationId="NavSettings" />
                 </StackPanel>
             </DockPanel>

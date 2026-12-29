@@ -57,7 +57,7 @@ internal static class LocalHttpsCertificate
     {
         using var rsa = RSA.Create(2048);
         var request = new CertificateRequest(
-            "CN=VFW Membership Manager",
+            "CN=VFW Post Manager",
             rsa,
             HashAlgorithmName.SHA256,
             RSASignaturePadding.Pkcs1);
@@ -153,7 +153,7 @@ internal static class LocalHttpsCertificate
 
             var nss = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".pki", "nssdb");
             Directory.CreateDirectory(nss);
-            RunTrustTool("certutil", $"-d sql:{nss} -A -t \"C,,\" -n \"VFW Membership Manager\" -i \"{PublicCertificateFile}\"");
+            RunTrustTool("certutil", $"-d sql:{nss} -A -t \"C,,\" -n \"VFW Post Manager\" -i \"{PublicCertificateFile}\"");
         }
         catch
         {

@@ -1,14 +1,14 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="MembershipManager.LoginWindow"
-        Title="VFW Membership Manager"
+        Title="VFW Post Manager"
         Height="560" Width="480"
         WindowStartupLocation="CenterScreen"
         CanResize="False"
         ShowInTaskbar="True">
     <Grid Margin="32" RowDefinitions="Auto,*,Auto">
         <StackPanel>
-            <TextBlock Text="VFW Membership Manager" FontSize="22" FontWeight="SemiBold" />
+            <TextBlock Text="VFW Post Manager" FontSize="22" FontWeight="SemiBold" />
             <TextBlock Text="{Binding Title}" FontSize="16" Margin="0,16,0,12" />
         </StackPanel>
         <StackPanel Grid.Row="1">

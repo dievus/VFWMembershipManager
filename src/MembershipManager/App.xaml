@@ -27,6 +27,9 @@
             <DataTemplate DataType="{x:Type vm:ActivityViewModel}">
                 <views:ActivityView />
             </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:InventoryViewModel}">
+                <views:InventoryView />
+            </DataTemplate>
             <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
                 <views:SettingsView />
             </DataTemplate>

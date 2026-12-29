@@ -11,7 +11,10 @@ public class UserAccount
 
     public string RoleName => MembershipLabels.RoleName(Role);
     public bool IsStaff => Role == AccountRole.Staff;
-    public bool IsOfficer => Role != AccountRole.Staff;
+    public bool IsOfficer => Role == AccountRole.Officer;
+    public bool IsCanteenManager => Role == AccountRole.CanteenManager;
+    public bool CanUseDesktop => IsOfficer || IsCanteenManager;
+    public bool CanManageInventory => IsOfficer || IsCanteenManager;
 }
 
 public class Member
@@ -101,6 +104,81 @@ public class ActivityLog
     public string Action { get; set; } = string.Empty;
     public string Details { get; set; } = string.Empty;
     public int? MemberId { get; set; }
+}
+
+public class InventoryVendor
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string? ContactName { get; set; }
+    public string? Phone { get; set; }
+    public string? Email { get; set; }
+    public string? TypicalOrderDay { get; set; }
+    public string? Notes { get; set; }
+
+    public override string ToString() => Name;
+}
+
+public class InventoryItem
+{
+    public int Id { get; set; }
+    public string Sku { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public InventoryCategory Category { get; set; } = InventoryCategory.Other;
+    public InventoryUnit Unit { get; set; } = InventoryUnit.Each;
+    public decimal OnHand { get; set; }
+    public decimal ParLevel { get; set; }
+    public decimal ReorderPoint { get; set; }
+    public decimal UnitCost { get; set; }
+    public int? VendorId { get; set; }
+    public InventoryVendor? Vendor { get; set; }
+    public bool Active { get; set; } = true;
+    public DateTime UpdatedAt { get; set; }
+
+    public bool IsLowStock => Active && OnHand <= ReorderPoint;
+    public decimal SuggestedOrderQty => Math.Max(ParLevel - OnHand, 0);
+}
+
+public class InventoryMovement
+{
+    public int Id { get; set; }
+    public int ItemId { get; set; }
+    public InventoryItem? Item { get; set; }
+    public DateTime OccurredAt { get; set; }
+    public InventoryMovementKind Kind { get; set; }
+    public decimal Quantity { get; set; }
+    public decimal OnHandAfter { get; set; }
+    public string? Notes { get; set; }
+    public string? RecordedBy { get; set; }
+}
+
+public class InventoryOrder
+{
+    public int Id { get; set; }
+    public int VendorId { get; set; }
+    public InventoryVendor? Vendor { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public InventoryOrderStatus Status { get; set; } = InventoryOrderStatus.Draft;
+    public string? Notes { get; set; }
+    public List<InventoryOrderLine> Lines { get; set; } = new();
+}
+
+public class InventoryOrderLine
+{
+    public int Id { get; set; }
+    public int OrderId { get; set; }
+    public InventoryOrder? Order { get; set; }
+    public int ItemId { get; set; }
+    public InventoryItem? Item { get; set; }
+    public decimal SuggestedQty { get; set; }
+    public decimal OrderQty { get; set; }
+}
+
+public static class InventoryRules
+{
+    public static bool IsLowStock(InventoryItem item) => item.Active && item.OnHand <= item.ReorderPoint;
+
+    public static decimal SuggestedOrderQty(InventoryItem item) => Math.Max(item.ParLevel - item.OnHand, 0);
 }
 
 public static class ActivityActor

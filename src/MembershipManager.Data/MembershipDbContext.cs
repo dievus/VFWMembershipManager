@@ -18,6 +18,11 @@ public class MembershipDbContext : DbContext
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
     public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
+    public DbSet<InventoryVendor> InventoryVendors => Set<InventoryVendor>();
+    public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
+    public DbSet<InventoryMovement> InventoryMovements => Set<InventoryMovement>();
+    public DbSet<InventoryOrder> InventoryOrders => Set<InventoryOrder>();
+    public DbSet<InventoryOrderLine> InventoryOrderLines => Set<InventoryOrderLine>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     {
@@ -32,10 +37,13 @@ public class MembershipDbContext : DbContext
             entity.Property(x => x.Username).HasMaxLength(64).IsRequired();
             entity.Property(x => x.DisplayName).HasMaxLength(128).IsRequired();
             entity.Property(x => x.PasswordHash).IsRequired();
-            entity.Property(x => x.Role).HasConversion<string>().HasMaxLength(16);
+            entity.Property(x => x.Role).HasConversion<string>().HasMaxLength(32);
             entity.Ignore(x => x.RoleName);
             entity.Ignore(x => x.IsStaff);
             entity.Ignore(x => x.IsOfficer);
+            entity.Ignore(x => x.IsCanteenManager);
+            entity.Ignore(x => x.CanUseDesktop);
+            entity.Ignore(x => x.CanManageInventory);
         });
 
         modelBuilder.Entity<Member>(entity =>
@@ -104,6 +112,72 @@ public class MembershipDbContext : DbContext
             entity.Property(x => x.Action).HasMaxLength(64).IsRequired();
             entity.Property(x => x.Details).HasMaxLength(500).IsRequired();
             entity.HasIndex(x => x.OccurredAt);
+        });
+
+        modelBuilder.Entity<InventoryVendor>(entity =>
+        {
+            entity.Property(x => x.Name).HasMaxLength(120).IsRequired();
+            entity.Property(x => x.ContactName).HasMaxLength(120);
+            entity.Property(x => x.Phone).HasMaxLength(40);
+            entity.Property(x => x.Email).HasMaxLength(120);
+            entity.Property(x => x.TypicalOrderDay).HasMaxLength(32);
+            entity.Property(x => x.Notes).HasMaxLength(500);
+        });
+
+        modelBuilder.Entity<InventoryItem>(entity =>
+        {
+            entity.HasIndex(x => x.Sku).IsUnique();
+            entity.Property(x => x.Sku).HasMaxLength(40).IsRequired();
+            entity.Property(x => x.Name).HasMaxLength(120).IsRequired();
+            entity.Property(x => x.Category).HasConversion<string>().HasMaxLength(32);
+            entity.Property(x => x.Unit).HasConversion<string>().HasMaxLength(16);
+            entity.Property(x => x.OnHand).HasPrecision(10, 2);
+            entity.Property(x => x.ParLevel).HasPrecision(10, 2);
+            entity.Property(x => x.ReorderPoint).HasPrecision(10, 2);
+            entity.Property(x => x.UnitCost).HasPrecision(10, 2);
+            entity.HasOne(x => x.Vendor)
+                .WithMany()
+                .HasForeignKey(x => x.VendorId)
+                .OnDelete(DeleteBehavior.SetNull);
+            entity.Ignore(x => x.IsLowStock);
+            entity.Ignore(x => x.SuggestedOrderQty);
+        });
+
+        modelBuilder.Entity<InventoryMovement>(entity =>
+        {
+            entity.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
+            entity.Property(x => x.Quantity).HasPrecision(10, 2);
+            entity.Property(x => x.OnHandAfter).HasPrecision(10, 2);
+            entity.Property(x => x.Notes).HasMaxLength(500);
+            entity.Property(x => x.RecordedBy).HasMaxLength(128);
+            entity.HasOne(x => x.Item)
+                .WithMany()
+                .HasForeignKey(x => x.ItemId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<InventoryOrder>(entity =>
+        {
+            entity.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
+            entity.Property(x => x.Notes).HasMaxLength(500);
+            entity.HasOne(x => x.Vendor)
+                .WithMany()
+                .HasForeignKey(x => x.VendorId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasMany(x => x.Lines)
+                .WithOne(x => x.Order)
+                .HasForeignKey(x => x.OrderId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<InventoryOrderLine>(entity =>
+        {
+            entity.Property(x => x.SuggestedQty).HasPrecision(10, 2);
+            entity.Property(x => x.OrderQty).HasPrecision(10, 2);
+            entity.HasOne(x => x.Item)
+                .WithMany()
+                .HasForeignKey(x => x.ItemId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

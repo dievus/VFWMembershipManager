@@ -89,7 +89,7 @@ public sealed class AuthService
 
         var user = db.Users.FirstOrDefault(u => u.Id == userId)
             ?? throw new InvalidOperationException("That account was not found.");
-        if (user.Role != AccountRole.Staff && db.Users.Count(u => u.Role != AccountRole.Staff) <= 1)
+        if (user.Role == AccountRole.Officer && db.Users.Count(u => u.Role == AccountRole.Officer) <= 1)
         {
             throw new InvalidOperationException("At least one officer account must remain.");
         }

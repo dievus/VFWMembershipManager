@@ -20,7 +20,7 @@ public partial class App : Application
         Dispatcher.UIThread.UnhandledException += async (_, args) =>
         {
             args.Handled = true;
-            await AppDialogs.AlertAsync(args.Exception.Message, "VFW Membership Manager");
+            await AppDialogs.AlertAsync(args.Exception.Message, "VFW Post Manager");
         };
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
@@ -36,6 +36,7 @@ public partial class App : Application
     {
         try
         {
+            DatabasePaths.MigrateLegacyDataIfNeeded();
             DatabaseInitializer.Initialize(DatabasePaths.DatabaseFile);
             var services = new AppServices(DatabasePaths.DatabaseFile);
             desktop.Exit += (_, _) => services.Web.Stop();
@@ -54,7 +55,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            await AppDialogs.AlertAsync(ex.Message, "VFW Membership Manager");
+            await AppDialogs.AlertAsync(ex.Message, "VFW Post Manager");
             desktop.Shutdown();
         }
     }

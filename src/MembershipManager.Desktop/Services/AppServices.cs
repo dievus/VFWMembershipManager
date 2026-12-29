@@ -17,6 +17,9 @@ public sealed class AppServices
         ImportExport = new ImportExportService(databasePath);
         Backup = new BackupService(databasePath);
         Activity = new ActivityLogService(databasePath);
+        Plugins = new PluginRegistry(databasePath);
+        Inventory = new InventoryService(databasePath);
+        InventoryFiles = new InventoryFileService(Inventory);
         Web = new WebServerHost(this);
     }
 
@@ -30,6 +33,9 @@ public sealed class AppServices
     public ImportExportService ImportExport { get; }
     public BackupService Backup { get; }
     public ActivityLogService Activity { get; }
+    public PluginRegistry Plugins { get; }
+    public InventoryService Inventory { get; }
+    public InventoryFileService InventoryFiles { get; }
     public WebServerHost Web { get; }
 
     private UserAccount? _currentUser;
