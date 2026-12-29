@@ -184,6 +184,13 @@ public static class InventoryRules
     public static decimal SuggestedOrderQty(InventoryItem item) => Math.Max(item.ParLevel - item.OnHand, 0);
 }
 
+public static class ActivityVisibility
+{
+    public static bool VisibleTo(UserAccount? user, ActivityLog log) =>
+        user?.IsCanteenManager != true ||
+        log.Action.StartsWith("Inventory", StringComparison.OrdinalIgnoreCase);
+}
+
 public static class ActivityActor
 {
     private static readonly AsyncLocal<UserAccount?> CurrentUser = new();

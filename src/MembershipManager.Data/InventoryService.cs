@@ -103,7 +103,7 @@ public sealed class InventoryService
         return db.InventoryItems.AsNoTracking().Include(i => i.Vendor).FirstOrDefault(i => i.Id == id);
     }
 
-    public InventoryItem SaveItem(InventoryItem input)
+    public InventoryItem SaveItem(InventoryItem input, string? recordedBy = null)
     {
         if (string.IsNullOrWhiteSpace(input.Sku) || string.IsNullOrWhiteSpace(input.Name))
         {
@@ -126,7 +126,7 @@ public sealed class InventoryService
         var created = input.Id == 0;
         if (created)
         {
-            entity = new InventoryItem { Sku = sku, OnHand = input.OnHand };
+            entity = new InventoryItem { Sku = sku };
             db.InventoryItems.Add(entity);
         }
         else
@@ -135,10 +135,12 @@ public sealed class InventoryService
                 ?? throw new InvalidOperationException("That item was not found.");
         }
 
+        var previousOnHand = created ? (decimal?)null : entity.OnHand;
         entity.Sku = sku;
         entity.Name = input.Name.Trim();
         entity.Category = input.Category;
         entity.Unit = input.Unit;
+        entity.OnHand = input.OnHand;
         entity.ParLevel = input.ParLevel;
         entity.ReorderPoint = input.ReorderPoint;
         entity.UnitCost = input.UnitCost;
@@ -146,6 +148,22 @@ public sealed class InventoryService
         entity.Active = input.Active;
         entity.UpdatedAt = DateTime.Now;
         db.SaveChanges();
+
+        if (!created && previousOnHand != input.OnHand)
+        {
+            db.InventoryMovements.Add(new InventoryMovement
+            {
+                ItemId = entity.Id,
+                OccurredAt = DateTime.Now,
+                Kind = InventoryMovementKind.Adjust,
+                Quantity = input.OnHand,
+                OnHandAfter = input.OnHand,
+                Notes = "On-hand quantity updated from the item form.",
+                RecordedBy = string.IsNullOrWhiteSpace(recordedBy) ? null : recordedBy.Trim()
+            });
+            db.SaveChanges();
+        }
+
         return entity;
     }
 

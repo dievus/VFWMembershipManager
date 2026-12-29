@@ -78,12 +78,9 @@ internal static class WebApi
         authed.MapGet("/activity", (HttpContext http) =>
         {
             var user = CurrentUser(http, services);
-            var logs = services.Activity.Recent();
-            if (user?.IsCanteenManager == true)
-            {
-                logs = logs.Where(log => log.Action.StartsWith("Inventory", StringComparison.OrdinalIgnoreCase) ||
-                                         log.Action is "Signed in" or "Signed out").ToList();
-            }
+            var logs = services.Activity.Recent()
+                .Where(log => ActivityVisibility.VisibleTo(user, log))
+                .ToList();
 
             return Results.Ok(logs.Select(ActivityDto));
         });
@@ -972,7 +969,8 @@ internal static class WebApi
         });
         authed.MapPost("/inventory/items", (InventoryItemSaveRequest request, HttpContext http) => Run(() =>
         {
-            var saved = services.Inventory.SaveItem(ToItem(request));
+            var user = CurrentUser(http, services);
+            var saved = services.Inventory.SaveItem(ToItem(request), user?.DisplayName);
             services.Activity.Write(request.Id == 0 ? "Inventory item added" : "Inventory item updated", $"{saved.Sku} {saved.Name}");
             return Results.Ok(InventoryItemDto(saved));
         }));

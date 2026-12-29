@@ -4,7 +4,7 @@
     <DockPanel>
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="Activity" Classes="pageTitle" />
-            <TextBlock Text="Who signed in and who changed records." Classes="pageSubtitle" Margin="0,0,0,12" />
+            <TextBlock Text="{Binding Subtitle}" Classes="pageSubtitle" Margin="0,0,0,12" />
             <DockPanel Margin="0,0,0,12">
                 <Button DockPanel.Dock="Right" Content="Refresh" Classes="secondary"
                         Command="{Binding RefreshCommand}" Margin="8,0,0,0" />

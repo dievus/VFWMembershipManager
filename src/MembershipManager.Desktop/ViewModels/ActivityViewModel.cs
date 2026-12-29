@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using MembershipManager.Data;
 using MembershipManager.Services;
 
 namespace MembershipManager.ViewModels;
@@ -17,6 +18,9 @@ public partial class ActivityViewModel : ObservableObject
     }
 
     public ObservableCollection<ActivityRow> Rows { get; } = new();
+    public string Subtitle => _services.CurrentUser?.IsCanteenManager == true
+        ? "Who changed inventory records."
+        : "Who signed in and who changed records.";
 
     [ObservableProperty] private string searchText = string.Empty;
     [ObservableProperty] private string statusMessage = string.Empty;
@@ -28,12 +32,9 @@ public partial class ActivityViewModel : ObservableObject
 
     private void Load()
     {
-        var logs = _services.Activity.Recent();
-        if (_services.CurrentUser?.IsCanteenManager == true)
-        {
-            logs = logs.Where(log => log.Action.StartsWith("Inventory", StringComparison.OrdinalIgnoreCase) ||
-                                     log.Action is "Signed in" or "Signed out").ToList();
-        }
+        var logs = _services.Activity.Recent()
+            .Where(log => ActivityVisibility.VisibleTo(_services.CurrentUser, log))
+            .ToList();
 
         _all = logs.Select(ActivityRow.From).ToList();
         ApplyFilter();

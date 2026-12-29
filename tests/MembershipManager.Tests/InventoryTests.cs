@@ -124,6 +124,40 @@ public class InventoryTests
     }
 
     [Fact]
+    public void SaveItem_UpdatesOnHandForAnExistingItem()
+    {
+        var path = NewDatabase();
+        try
+        {
+            var inventory = new InventoryService(path);
+            var saved = inventory.SaveItem(new InventoryItem
+            {
+                Sku = "FOOD-1",
+                Name = "Burger",
+                Category = InventoryCategory.Food,
+                Unit = InventoryUnit.Each,
+                OnHand = 12,
+                ParLevel = 20,
+                ReorderPoint = 6,
+                UnitCost = 4
+            });
+
+            saved.OnHand = 7;
+            saved.Name = "Burger";
+            inventory.SaveItem(saved, "Canteen");
+
+            Assert.Equal(7, inventory.ListItems().Single().OnHand);
+            using var db = new MembershipDbContext(path);
+            Assert.Equal(1, db.InventoryMovements.Count());
+            Assert.Equal(7, db.InventoryMovements.Single().OnHandAfter);
+        }
+        finally
+        {
+            Cleanup(path);
+        }
+    }
+
+    [Fact]
     public void BuildDraftOrders_SuggestsParMinusOnHandForLowStock()
     {
         var path = NewDatabase();
@@ -201,6 +235,20 @@ public class InventoryTests
         {
             Cleanup(path);
         }
+    }
+
+    [Fact]
+    public void ActivityVisibility_HidesApplicationLogsFromCanteenManager()
+    {
+        var canteen = new UserAccount { Role = AccountRole.CanteenManager };
+        var officer = new UserAccount { Role = AccountRole.Officer };
+        var inventory = new ActivityLog { Action = "Inventory item updated" };
+        var signIn = new ActivityLog { Action = "Signed in" };
+
+        Assert.True(ActivityVisibility.VisibleTo(canteen, inventory));
+        Assert.False(ActivityVisibility.VisibleTo(canteen, signIn));
+        Assert.True(ActivityVisibility.VisibleTo(officer, inventory));
+        Assert.True(ActivityVisibility.VisibleTo(officer, signIn));
     }
 
     [Fact]

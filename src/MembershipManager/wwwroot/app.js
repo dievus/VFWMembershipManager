@@ -142,6 +142,20 @@ function render() {
   if (state.page === "settings") renderSettings(page);
 }
 
+function fillItemForm(row) {
+  const form = document.getElementById("itemForm");
+  form.id.value = row.id;
+  form.sku.value = row.sku;
+  form.name.value = row.name;
+  form.category.value = row.category;
+  form.unit.value = row.unit;
+  form.onHand.value = row.onHand;
+  form.parLevel.value = row.parLevel;
+  form.reorderPoint.value = row.reorderPoint;
+  form.unitCost.value = row.unitCost;
+  form.vendorId.value = row.vendorId || "";
+}
+
 function enabledPlugins() {
   return (state.officer?.plugins || []).filter(plugin => plugin.enabled);
 }
@@ -530,7 +544,7 @@ function reportQueryString(format) {
   return query ? `?${query}` : "";
 }
 
-async function renderInventory(page) {
+async function renderInventory(page, selectedItemId) {
   page.innerHTML = `<p class="muted">Loading inventory...</p>`;
   const [items, vendors, orders] = await Promise.all([
     api("/api/inventory/items"),
@@ -619,21 +633,12 @@ async function renderInventory(page) {
       ["SKU", "Name", "Category", "Unit", "On hand", "Par", "Reorder", "Vendor"],
       rows.map(row => [row.sku, row.name, row.categoryName, row.unitName, row.onHand, row.parLevel, row.reorderPoint, row.vendorName]));
     document.querySelectorAll("#inventoryTable tbody tr").forEach((tr, index) => {
-      tr.onclick = () => {
-        const row = rows[index];
-        const form = document.getElementById("itemForm");
-        form.id.value = row.id;
-        form.sku.value = row.sku;
-        form.name.value = row.name;
-        form.category.value = row.category;
-        form.unit.value = row.unit;
-        form.onHand.value = row.onHand;
-        form.parLevel.value = row.parLevel;
-        form.reorderPoint.value = row.reorderPoint;
-        form.unitCost.value = row.unitCost;
-        form.vendorId.value = row.vendorId || "";
-      };
+      tr.onclick = () => fillItemForm(rows[index]);
     });
+    if (selectedItemId) {
+      const selected = rows.find(row => row.id === selectedItemId);
+      if (selected) fillItemForm(selected);
+    }
   };
   await reloadItems();
   ["inventorySearch", "inventoryCategory", "lowStockOnly"].forEach(id => {
@@ -674,7 +679,7 @@ async function renderInventory(page) {
     event.preventDefault();
     const form = event.target;
     try {
-      await api("/api/inventory/items", {
+      const saved = await api("/api/inventory/items", {
         method: "POST",
         body: JSON.stringify({
           id: Number(form.id.value || 0),
@@ -689,7 +694,7 @@ async function renderInventory(page) {
           vendorId: form.vendorId.value ? Number(form.vendorId.value) : null
         })
       });
-      renderInventory(page);
+      renderInventory(page, saved.id);
     } catch (error) {
       document.getElementById("inventoryError").textContent = error.message;
     }
@@ -755,7 +760,7 @@ async function renderActivity(page) {
     <div class="toolbar">
       <div>
         <h1>Activity</h1>
-        <p class="subtitle">Who signed in and who changed records.</p>
+        <p class="subtitle">${state.officer.isCanteenManager ? "Who changed inventory records." : "Who signed in and who changed records."}</p>
       </div>
       <button class="secondary" id="refreshActivity">Refresh</button>
     </div>

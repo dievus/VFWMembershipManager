@@ -148,9 +148,10 @@ public partial class InventoryViewModel : ObservableObject
                 UnitCost = ParseDecimal(UnitCost, "unit cost"),
                 VendorId = SelectedItemVendor?.Id,
                 Active = true
-            });
+            }, _services.CurrentUser?.DisplayName);
             _services.Activity.Write(SelectedItem is null ? "Inventory item added" : "Inventory item updated", $"{saved.Sku} {saved.Name}");
             Load();
+            SelectedItem = Items.FirstOrDefault(item => item.Id == saved.Id);
             StatusMessage = "Item saved.";
         }
         catch (Exception ex)
