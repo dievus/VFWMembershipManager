@@ -41,7 +41,7 @@ public class ApplicationFilesTests
     [Fact]
     public void Initialize_AddsDocumentTableToAnExistingDatabase()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"vfw-docs-{Guid.NewGuid():N}.db");
+        var path = TestDb.Create("vfw-docs");
         try
         {
             DatabaseInitializer.Initialize(path);
@@ -83,17 +83,7 @@ public class ApplicationFilesTests
         }
         finally
         {
-            DatabaseInitializer.ReleaseConnections();
-            var applications = DatabasePaths.ApplicationsDirectory(path);
-            if (Directory.Exists(applications))
-            {
-                Directory.Delete(applications, recursive: true);
-            }
-
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
+            TestDb.Cleanup(path);
         }
     }
 

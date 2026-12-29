@@ -40,7 +40,7 @@ public class InventoryTests
     [Fact]
     public void Initialize_AddsInventoryTablesToExistingDatabase()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"vfw-test-{Guid.NewGuid():N}.db");
+        var path = TestDb.Create();
         try
         {
             using (var connection = new SqliteConnection($"Data Source={path}"))
@@ -68,11 +68,7 @@ public class InventoryTests
         }
         finally
         {
-            DatabaseInitializer.ReleaseConnections();
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
+            TestDb.Cleanup(path);
         }
     }
 
@@ -174,6 +170,40 @@ public class InventoryTests
     }
 
     [Fact]
+    public void InventoryLabels_ParseFoodKitchenCategoriesAndUnits()
+    {
+        Assert.True(MembershipLabels.TryParseCategory("Food", out var food));
+        Assert.Equal(InventoryCategory.Food, food);
+        Assert.True(MembershipLabels.TryParseCategory("Ingredients", out var ingredient));
+        Assert.Equal(InventoryCategory.Ingredient, ingredient);
+        Assert.True(MembershipLabels.TryParseCategory("Supplies", out var supply));
+        Assert.Equal(InventoryCategory.Supply, supply);
+        Assert.Equal("Food", MembershipLabels.CategoryName(InventoryCategory.Food));
+        Assert.True(MembershipLabels.TryParseUnit("lb", out var pound));
+        Assert.Equal(InventoryUnit.Pound, pound);
+        Assert.Equal("Pound", MembershipLabels.UnitName(InventoryUnit.Pound));
+    }
+
+    [Fact]
+    public void PluginRegistry_LeavesInventoryOffUntilEnabled()
+    {
+        var path = NewDatabase();
+        try
+        {
+            var plugins = new PluginRegistry(path);
+            Assert.False(plugins.IsEnabled(PluginRegistry.InventoryId));
+            Assert.Empty(plugins.ListFor(new UserAccount { Role = AccountRole.Officer }));
+            plugins.SetEnabled(PluginRegistry.InventoryId, true);
+            Assert.True(plugins.IsEnabled(PluginRegistry.InventoryId));
+            Assert.Single(plugins.ListFor(new UserAccount { Role = AccountRole.Officer }));
+        }
+        finally
+        {
+            Cleanup(path);
+        }
+    }
+
+    [Fact]
     public void CanteenManager_CanUseDesktopAndInventoryOnly()
     {
         var canteen = new UserAccount { Role = AccountRole.CanteenManager };
@@ -193,23 +223,13 @@ public class InventoryTests
 
     private static string NewDatabase()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"vfw-test-{Guid.NewGuid():N}.db");
+        var path = TestDb.Create();
         DatabaseInitializer.Initialize(path);
         return path;
     }
 
     private static void Cleanup(string path)
     {
-        DatabaseInitializer.ReleaseConnections();
-        var applications = DatabasePaths.ApplicationsDirectory(path);
-        if (Directory.Exists(applications))
-        {
-            Directory.Delete(applications, recursive: true);
-        }
-
-        if (File.Exists(path))
-        {
-            File.Delete(path);
-        }
+        TestDb.Cleanup(path);
     }
 }

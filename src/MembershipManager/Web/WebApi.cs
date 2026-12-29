@@ -55,7 +55,7 @@ internal static class WebApi
                     (!user.CanManageInventory || !services.Plugins.IsEnabled(PluginRegistry.InventoryId)))
                 {
                     return Results.Json(
-                        new { error = "Inventory is not available for this account." },
+                        new { error = "That plugin is turned off or not available for this account." },
                         statusCode: StatusCodes.Status403Forbidden);
                 }
 
@@ -291,7 +291,11 @@ internal static class WebApi
         authed.MapGet("/settings", () => Results.Ok(SettingsDto(services)));
         authed.MapPut("/settings/plugins", (PluginSaveRequest request) => Run(() =>
         {
-            services.Plugins.SetEnabled(PluginRegistry.InventoryId, request.InventoryEnabled);
+            foreach (var plugin in request.Plugins ?? Array.Empty<PluginToggleRequest>())
+            {
+                services.Plugins.SetEnabled(plugin.Id ?? string.Empty, plugin.Enabled);
+            }
+
             return Results.Ok(SettingsDto(services));
         }));
         authed.MapPut("/settings", (SettingsSaveRequest request) => Run(() =>
@@ -552,6 +556,7 @@ internal static class WebApi
         isCanteenManager = user.IsCanteenManager,
         canManageInventory = user.CanManageInventory && services.Plugins.IsEnabled(PluginRegistry.InventoryId),
         inventoryEnabled = services.Plugins.IsEnabled(PluginRegistry.InventoryId),
+        plugins = services.Plugins.ListFor(user).Select(plugin => new { plugin.Id, plugin.Name, plugin.NavLabel, plugin.WebPageId, plugin.Enabled }),
         postName = services.Settings.GetPostName()
     };
 
@@ -744,7 +749,7 @@ internal static class WebApi
             accessUrls = services.Web.AccessUrls,
             databasePath = services.DatabasePath,
             inventoryEnabled = services.Plugins.IsEnabled(PluginRegistry.InventoryId),
-            plugins = services.Plugins.List().Select(plugin => new { plugin.Id, plugin.Name, plugin.NavLabel, plugin.Enabled })
+            plugins = services.Plugins.List().Select(plugin => new { plugin.Id, plugin.Name, plugin.NavLabel, plugin.WebPageId, plugin.Enabled })
         };
     }
 
@@ -950,7 +955,8 @@ internal static class WebApi
     public sealed record NetworkSaveRequest(bool WebUiEnabled, bool ApiEnabled, string AccessMode, int Port);
     public sealed record OfficerSaveRequest(string DisplayName, string Username, string Password, string? Role);
     public sealed record PasswordChangeRequest(string CurrentPassword, string NewPassword);
-    public sealed record PluginSaveRequest(bool InventoryEnabled);
+    public sealed record PluginSaveRequest(PluginToggleRequest[]? Plugins);
+    public sealed record PluginToggleRequest(string? Id, bool Enabled);
     public sealed record InventoryVendorSaveRequest(int Id, string? Name, string? ContactName, string? Phone, string? Email, string? TypicalOrderDay, string? Notes);
     public sealed record InventoryItemSaveRequest(int Id, string? Sku, string? Name, string? Category, string? Unit, decimal OnHand, decimal ParLevel, decimal ReorderPoint, decimal UnitCost, int? VendorId);
     public sealed record InventoryOrderQtyRequest(decimal OrderQty);

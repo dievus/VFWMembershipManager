@@ -141,6 +141,8 @@ public class MembershipDbContext : DbContext
                 .OnDelete(DeleteBehavior.SetNull);
             entity.Ignore(x => x.IsLowStock);
             entity.Ignore(x => x.SuggestedOrderQty);
+            entity.Ignore(x => x.CategoryName);
+            entity.Ignore(x => x.UnitName);
         });
 
         modelBuilder.Entity<InventoryMovement>(entity =>
@@ -160,6 +162,7 @@ public class MembershipDbContext : DbContext
         {
             entity.Property(x => x.Status).HasConversion<string>().HasMaxLength(16);
             entity.Property(x => x.Notes).HasMaxLength(500);
+            entity.Ignore(x => x.StatusName);
             entity.HasOne(x => x.Vendor)
                 .WithMany()
                 .HasForeignKey(x => x.VendorId)

@@ -34,9 +34,15 @@
                     <Button Content="Import / Export" Style="{StaticResource NavButton}" Command="{Binding ShowImportExportCommand}"
                             Visibility="{Binding ShowMembershipNav, Converter={StaticResource BoolToVisibility}}"
                             AutomationProperties.AutomationId="NavImportExport" />
-                    <Button Content="Inventory" Style="{StaticResource NavButton}" Command="{Binding ShowInventoryCommand}"
-                            Visibility="{Binding ShowInventoryNav, Converter={StaticResource BoolToVisibility}}"
-                            AutomationProperties.AutomationId="NavInventory" />
+                    <ItemsControl ItemsSource="{Binding PluginNavItems}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Content="{Binding NavLabel}" Style="{StaticResource NavButton}"
+                                        Command="{Binding ShowCommand}"
+                                        AutomationProperties.AutomationId="{Binding AutomationId}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <Button Content="Activity" Style="{StaticResource NavButton}" Command="{Binding ShowActivityCommand}"
                             Visibility="{Binding ShowActivityNav, Converter={StaticResource BoolToVisibility}}"
                             AutomationProperties.AutomationId="NavActivity" />

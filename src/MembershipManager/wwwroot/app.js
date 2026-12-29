@@ -90,14 +90,13 @@ function render() {
     return;
   }
   const officer = !state.officer.isCanteenManager;
-  if (state.officer.isCanteenManager && !["inventory", "activity"].includes(state.page)) {
-    state.page = state.officer.canManageInventory ? "inventory" : "activity";
+  const plugins = enabledPlugins();
+  const pluginPages = plugins.map(plugin => plugin.webPageId);
+  if (state.officer.isCanteenManager && !["activity", ...pluginPages].includes(state.page)) {
+    state.page = pluginPages[0] || "activity";
   }
-  if (!officer && state.page === "inventory" && !state.officer.canManageInventory) {
-    state.page = "activity";
-  }
-  if (officer && state.page === "inventory" && !state.officer.canManageInventory) {
-    state.page = "dashboard";
+  if (pluginPages.includes(state.page) === false && ["inventory"].includes(state.page)) {
+    state.page = officer ? "dashboard" : (pluginPages[0] || "activity");
   }
   app.innerHTML = `
     <div class="shell${state.navOpen ? " nav-open" : ""}">
@@ -118,7 +117,7 @@ function render() {
         ${officer ? navButton("members", "Members") : ""}
         ${officer ? navButton("reports", "Reports") : ""}
         ${officer ? navButton("import", "Import / Export") : ""}
-        ${state.officer.canManageInventory ? navButton("inventory", "Inventory") : ""}
+        ${plugins.map(plugin => navButton(plugin.webPageId, plugin.navLabel)).join("")}
         ${navButton("activity", "Activity")}
         ${officer ? navButton("settings", "Settings") : ""}
         <div class="spacer"></div>
@@ -138,9 +137,13 @@ function render() {
   if (state.page === "members") renderMembers(page);
   if (state.page === "reports") renderReports(page);
   if (state.page === "import") renderImport(page);
-  if (state.page === "inventory") renderInventory(page);
+  if (pluginPages.includes(state.page) && state.page === "inventory") renderInventory(page);
   if (state.page === "activity") renderActivity(page);
   if (state.page === "settings") renderSettings(page);
+}
+
+function enabledPlugins() {
+  return (state.officer?.plugins || []).filter(plugin => plugin.enabled);
 }
 
 function navButton(id, label) {
@@ -175,8 +178,9 @@ function renderLogin() {
         body: JSON.stringify({ username: form.get("username"), password: form.get("password") })
       });
       state.lookups = await api("/api/lookups");
+      const pluginPage = enabledPlugins()[0]?.webPageId;
       state.page = state.officer.isCanteenManager
-        ? (state.officer.canManageInventory ? "inventory" : "activity")
+        ? (pluginPage || "activity")
         : "dashboard";
       render();
     } catch (error) {
@@ -537,7 +541,7 @@ async function renderInventory(page) {
   const units = state.lookups.inventoryUnits || [];
   page.innerHTML = `
     <h1>Inventory</h1>
-    <p class="subtitle">Track canteen stock, import daily counts or sales, and build vendor order lists.</p>
+    <p class="subtitle">Track bar and kitchen stock, import daily counts or sales, and build vendor order lists.</p>
     <div class="toolbar">
       <div class="actions">
         <button class="primary" id="importInventory">Import daily update</button>
@@ -918,7 +922,8 @@ async function renderSettings(page) {
     </form>
     <form class="card" id="pluginForm" style="margin-bottom:12px">
       <h2>Plugins</h2>
-      <label class="check"><input type="checkbox" name="inventoryEnabled" ${settings.inventoryEnabled ? "checked" : ""} /> Enable Inventory</label>
+      <p class="subtitle">Plugins stay off until you turn them on.</p>
+      ${(settings.plugins || []).map(plugin => `<label class="check"><input type="checkbox" name="plugin" value="${escapeHtml(plugin.id)}" ${plugin.enabled ? "checked" : ""} /> ${escapeHtml(plugin.name)}</label>`).join("")}
       <button class="primary" type="submit">Save plugins</button>
     </form>
     <form class="card" id="networkForm" style="margin-bottom:12px">
@@ -989,11 +994,12 @@ async function renderSettings(page) {
     try {
       const saved = await api("/api/settings/plugins", {
         method: "PUT",
-        body: JSON.stringify({ inventoryEnabled: event.target.inventoryEnabled.checked })
+        body: JSON.stringify({
+          plugins: [...event.target.querySelectorAll("input[name=plugin]")].map(input => ({ id: input.value, enabled: input.checked }))
+        })
       });
-      state.officer.inventoryEnabled = saved.inventoryEnabled;
-      state.officer.canManageInventory = saved.inventoryEnabled;
-      document.getElementById("settingsStatus").textContent = saved.inventoryEnabled ? "Inventory is on." : "Inventory is off.";
+      state.officer = await api("/api/auth/me");
+      document.getElementById("settingsStatus").textContent = "Plugins saved.";
       render();
     } catch (error) {
       document.getElementById("settingsError").textContent = error.message;
@@ -1074,6 +1080,21 @@ function closeModal() {
   document.getElementById("modal")?.remove();
 }
 
+function fileNameFromDisposition(disposition, fallback) {
+  const encoded = disposition.match(/filename\*=(?:UTF-8''|utf-8'')([^;]+)/i);
+  if (encoded) {
+    try {
+      return decodeURIComponent(encoded[1].trim().replace(/^"|"$/g, ""));
+    } catch {
+      return encoded[1].trim();
+    }
+  }
+  const quoted = disposition.match(/filename="([^"]+)"/i);
+  if (quoted) return quoted[1];
+  const plain = disposition.match(/filename=([^;]+)/i);
+  return plain ? plain[1].trim().replace(/^"|"$/g, "") : fallback;
+}
+
 async function download(path) {
   const response = await fetch(path, { credentials: "include" });
   if (!response.ok) {
@@ -1083,10 +1104,8 @@ async function download(path) {
   const blob = await response.blob();
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
-  const disposition = response.headers.get("content-disposition") || "";
-  const match = disposition.match(/filename="?([^"]+)"?/);
   link.href = url;
-  link.download = match ? match[1] : "download";
+  link.download = fileNameFromDisposition(response.headers.get("content-disposition") || "", "download");
   link.click();
   URL.revokeObjectURL(url);
 }

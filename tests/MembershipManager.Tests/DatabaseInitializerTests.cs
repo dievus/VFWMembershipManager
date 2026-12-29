@@ -8,7 +8,7 @@ public class DatabaseInitializerTests
     [Fact]
     public void Initialize_SeedsRatesAndLapsesExpiredActiveMembers()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"vfw-test-{Guid.NewGuid():N}.db");
+        var path = TestDb.Create();
         try
         {
             DatabaseInitializer.Initialize(path);
@@ -56,24 +56,14 @@ public class DatabaseInitializerTests
         }
         finally
         {
-            DatabaseInitializer.ReleaseConnections();
-            var applications = DatabasePaths.ApplicationsDirectory(path);
-            if (Directory.Exists(applications))
-            {
-                Directory.Delete(applications, recursive: true);
-            }
-
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
+            TestDb.Cleanup(path);
         }
     }
 
     [Fact]
     public void RemoveExpiredGrandfathered_ClearsStatusAfterJune30WithoutRenewal()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"vfw-test-{Guid.NewGuid():N}.db");
+        var path = TestDb.Create();
         try
         {
             DatabaseInitializer.Initialize(path);
@@ -108,24 +98,14 @@ public class DatabaseInitializerTests
         }
         finally
         {
-            DatabaseInitializer.ReleaseConnections();
-            var applications = DatabasePaths.ApplicationsDirectory(path);
-            if (Directory.Exists(applications))
-            {
-                Directory.Delete(applications, recursive: true);
-            }
-
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
+            TestDb.Cleanup(path);
         }
     }
 
     [Fact]
     public void Initialize_DoesNotLapseLifeMembers()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"vfw-test-{Guid.NewGuid():N}.db");
+        var path = TestDb.Create();
         try
         {
             DatabaseInitializer.Initialize(path);
@@ -157,24 +137,14 @@ public class DatabaseInitializerTests
         }
         finally
         {
-            DatabaseInitializer.ReleaseConnections();
-            var applications = DatabasePaths.ApplicationsDirectory(path);
-            if (Directory.Exists(applications))
-            {
-                Directory.Delete(applications, recursive: true);
-            }
-
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
+            TestDb.Cleanup(path);
         }
     }
 
     [Fact]
     public void Initialize_DoesNotOverwriteSavedProration()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"vfw-test-{Guid.NewGuid():N}.db");
+        var path = TestDb.Create();
         try
         {
             DatabaseInitializer.Initialize(path);
@@ -197,24 +167,14 @@ public class DatabaseInitializerTests
         }
         finally
         {
-            DatabaseInitializer.ReleaseConnections();
-            var applications = DatabasePaths.ApplicationsDirectory(path);
-            if (Directory.Exists(applications))
-            {
-                Directory.Delete(applications, recursive: true);
-            }
-
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
+            TestDb.Cleanup(path);
         }
     }
 
     [Fact]
     public void Initialize_AddsOfficerRoleToExistingAccounts()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"vfw-test-{Guid.NewGuid():N}.db");
+        var path = TestDb.Create();
         try
         {
             using (var connection = new SqliteConnection($"Data Source={path}"))
@@ -243,18 +203,14 @@ public class DatabaseInitializerTests
         }
         finally
         {
-            DatabaseInitializer.ReleaseConnections();
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
+            TestDb.Cleanup(path);
         }
     }
 
     [Fact]
     public void Initialize_AddsActivityLogTableToExistingDatabase()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"vfw-test-{Guid.NewGuid():N}.db");
+        var path = TestDb.Create();
         try
         {
             using (var connection = new SqliteConnection($"Data Source={path}"))
@@ -292,24 +248,14 @@ public class DatabaseInitializerTests
         }
         finally
         {
-            DatabaseInitializer.ReleaseConnections();
-            var applications = DatabasePaths.ApplicationsDirectory(path);
-            if (Directory.Exists(applications))
-            {
-                Directory.Delete(applications, recursive: true);
-            }
-
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
+            TestDb.Cleanup(path);
         }
     }
 
     [Fact]
     public void Initialize_AddsNewMembershipRevenueColumns()
     {
-        var path = Path.Combine(Path.GetTempPath(), $"vfw-test-{Guid.NewGuid():N}.db");
+        var path = TestDb.Create();
         try
         {
             DatabaseInitializer.Initialize(path);
@@ -346,17 +292,7 @@ public class DatabaseInitializerTests
         }
         finally
         {
-            DatabaseInitializer.ReleaseConnections();
-            var applications = DatabasePaths.ApplicationsDirectory(path);
-            if (Directory.Exists(applications))
-            {
-                Directory.Delete(applications, recursive: true);
-            }
-
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
+            TestDb.Cleanup(path);
         }
     }
 }

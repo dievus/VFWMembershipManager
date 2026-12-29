@@ -1,6 +1,8 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MembershipManager.Data;
+using MembershipManager.Plugins;
 using MembershipManager.Services;
 
 namespace MembershipManager.ViewModels;
@@ -14,13 +16,14 @@ public partial class MainViewModel : ObservableObject
         _services = services;
         PostName = services.Settings.GetPostName();
         OfficerName = services.CurrentUser?.DisplayName ?? "Officer";
+        RefreshPlugins();
         if (ShowMembershipNav)
         {
             ShowDashboard();
         }
-        else if (ShowInventoryNav)
+        else if (PluginNavItems.Count > 0)
         {
-            ShowInventory();
+            ShowPlugin(PluginNavItems[0].Id);
         }
         else
         {
@@ -32,11 +35,9 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string section = "Dashboard";
     [ObservableProperty] private string postName = string.Empty;
     [ObservableProperty] private string officerName = string.Empty;
+    public ObservableCollection<PluginNavItem> PluginNavItems { get; } = new();
 
     public bool ShowMembershipNav => _services.CurrentUser?.IsOfficer == true;
-    public bool ShowInventoryNav =>
-        _services.CurrentUser?.CanManageInventory == true &&
-        _services.Plugins.IsEnabled(PluginRegistry.InventoryId);
     public bool ShowActivityNav => _services.CurrentUser?.CanUseDesktop == true;
 
     [RelayCommand]
@@ -88,15 +89,16 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ShowInventory()
+    private void ShowPlugin(string pluginId)
     {
-        if (!ShowInventoryNav)
+        var plugin = PluginCatalog.Find(pluginId);
+        if (plugin is null || !_services.Plugins.IsEnabled(plugin.Definition.Id) || !plugin.Definition.CanAccess(_services.CurrentUser))
         {
             return;
         }
 
-        Section = "Inventory";
-        CurrentPage = new InventoryViewModel(_services);
+        Section = plugin.Definition.Id;
+        CurrentPage = plugin.CreatePage(_services);
     }
 
     [RelayCommand]
@@ -123,13 +125,17 @@ public partial class MainViewModel : ObservableObject
         PostName = _services.Settings.GetPostName();
         OfficerName = _services.CurrentUser?.DisplayName ?? "Officer";
         OnPropertyChanged(nameof(ShowMembershipNav));
-        OnPropertyChanged(nameof(ShowInventoryNav));
         OnPropertyChanged(nameof(ShowActivityNav));
-        if (Section == "Inventory" && !ShowInventoryNav)
+        RefreshPlugins();
+        if (PluginCatalog.Find(Section) is not null && PluginNavItems.All(item => item.Id != Section))
         {
             if (ShowMembershipNav)
             {
                 ShowDashboard();
+            }
+            else if (PluginNavItems.Count > 0)
+            {
+                ShowPlugin(PluginNavItems[0].Id);
             }
             else
             {
@@ -137,4 +143,27 @@ public partial class MainViewModel : ObservableObject
             }
         }
     }
+
+    private void RefreshPlugins()
+    {
+        PluginNavItems.Clear();
+        foreach (var plugin in _services.Plugins.ListFor(_services.CurrentUser))
+        {
+            var id = plugin.Id;
+            PluginNavItems.Add(new PluginNavItem
+            {
+                Id = id,
+                NavLabel = plugin.NavLabel,
+                ShowCommand = new RelayCommand(() => ShowPlugin(id))
+            });
+        }
+    }
+}
+
+public sealed class PluginNavItem
+{
+    public string Id { get; init; } = string.Empty;
+    public string NavLabel { get; init; } = string.Empty;
+    public IRelayCommand ShowCommand { get; init; } = null!;
+    public string AutomationId => "Nav" + Id;
 }

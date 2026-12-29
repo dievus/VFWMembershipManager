@@ -9,7 +9,7 @@ Windows uses the original WPF app. Linux and Mac use a separate desktop build wi
 Get the latest files from the [GitHub releases](https://github.com/dievus/VFWMembershipManager/releases) page:
 
 - **Windows:** `PostManager.exe`
-- **Ubuntu or Debian:** `vfw-post-manager_1.4.0_amd64.deb`
+- **Ubuntu or Debian:** `vfw-post-manager_1.4.1_amd64.deb`
 - **Apple Silicon Mac:** `VFW-Post-Manager-osx-arm64.zip`
 - **Intel Mac:** `VFW-Post-Manager-osx-x64.zip`
 
@@ -22,7 +22,7 @@ Download `PostManager.exe` and run it. If Windows SmartScreen asks, choose More 
 ### Ubuntu or Debian
 
 ```bash
-sudo apt install ./vfw-post-manager_1.4.0_amd64.deb
+sudo apt install ./vfw-post-manager_1.4.1_amd64.deb
 ```
 
 The app then appears as VFW Post Manager. The Linux desktop needs the usual X11 libraries, including `libx11-6`, `libice6`, `libsm6`, and `libfontconfig1`.
@@ -73,7 +73,7 @@ HTTP is not served. Open the `https://` address. The firewall may ask to allow t
 
 ## Inventory
 
-Inventory is a plugin for canteen stock such as beer, liquor, wine, soda, and snacks. Officers can turn it on or off in **Settings → Plugins**. Each item stores the vendor it typically comes from.
+Plugins stay off until an officer turns them on in **Settings → Plugins**. Inventory is the first plugin. It tracks bar and kitchen stock, including drinks, snacks, prepared food, ingredients, and supplies. Each item stores the vendor it typically comes from.
 
 Use one CSV or Excel template for catalog setup, daily updates, and current-stock export:
 
@@ -132,7 +132,7 @@ powershell -ExecutionPolicy Bypass -File scripts/publish.ps1
 That writes:
 
 - `publish\PostManager.exe` and `publish\win-x64\` for Windows
-- `publish\linux-x64\` and `publish\vfw-post-manager_1.4.0_amd64.deb` for Ubuntu/Debian
+- `publish\linux-x64\` and `publish\vfw-post-manager_1.4.1_amd64.deb` for Ubuntu/Debian
 - `publish\VFW Post Manager-osx-arm64.app` for Apple Silicon Macs
 - `publish\VFW Post Manager-osx-x64.app` for Intel Macs
 
@@ -151,7 +151,7 @@ Run `publish\PostManager.exe` on the post computer.
 Install the `.deb`:
 
 ```bash
-sudo apt install ./vfw-post-manager_1.4.0_amd64.deb
+sudo apt install ./vfw-post-manager_1.4.1_amd64.deb
 ```
 
 Or run `publish/linux-x64/PostManager`. Keep that whole folder together; the app needs the runtime files beside the binary. The Linux desktop needs the usual X11 libraries, including `libx11-6`, `libice6`, `libsm6`, and `libfontconfig1`.

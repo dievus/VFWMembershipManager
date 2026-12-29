@@ -165,7 +165,7 @@ public partial class ReportsViewModel : ObservableObject
         var dialog = new SaveFileDialog
         {
             Filter = excel ? "Excel workbook (*.xlsx)|*.xlsx" : "CSV file (*.csv)|*.csv",
-            FileName = $"{_table.Title.Replace(' ', '_')}_{(excel ? "xlsx" : "csv")}"
+            FileName = $"{_table.Title.Replace(' ', '_')}.{(excel ? "xlsx" : "csv")}"
         };
         if (dialog.ShowDialog() != true)
         {

@@ -30,9 +30,15 @@
                     <Button Content="Import / Export" Classes="nav" Command="{Binding ShowImportExportCommand}"
                             IsVisible="{Binding ShowMembershipNav}"
                             AutomationProperties.AutomationId="NavImportExport" />
-                    <Button Content="Inventory" Classes="nav" Command="{Binding ShowInventoryCommand}"
-                            IsVisible="{Binding ShowInventoryNav}"
-                            AutomationProperties.AutomationId="NavInventory" />
+                    <ItemsControl ItemsSource="{Binding PluginNavItems}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Content="{Binding NavLabel}" Classes="nav"
+                                        Command="{Binding ShowCommand}"
+                                        AutomationProperties.AutomationId="{Binding AutomationId}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <Button Content="Activity" Classes="nav" Command="{Binding ShowActivityCommand}"
                             IsVisible="{Binding ShowActivityNav}"
                             AutomationProperties.AutomationId="NavActivity" />

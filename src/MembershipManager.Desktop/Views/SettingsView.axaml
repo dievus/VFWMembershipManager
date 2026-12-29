@@ -117,8 +117,15 @@
             <Border Classes="card" Margin="0,0,0,12">
                 <StackPanel>
                     <TextBlock Text="Plugins" FontWeight="SemiBold" Margin="0,0,0,8" />
-                    <CheckBox Content="Enable Inventory" IsChecked="{Binding InventoryEnabled}" Margin="0,0,0,10"
-                              AutomationProperties.AutomationId="InventoryEnabledBox" />
+                    <TextBlock Text="Plugins stay off until you turn them on." Classes="pageSubtitle" Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding Plugins}" Margin="0,0,0,10">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox Content="{Binding Name}" IsChecked="{Binding Enabled}" Margin="0,0,0,6"
+                                          AutomationProperties.AutomationId="PluginEnabledBox" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <Button Content="Save plugins" Classes="primary" Command="{Binding SavePluginsCommand}"
                             HorizontalAlignment="Left" AutomationProperties.AutomationId="SavePluginsButton" />
                 </StackPanel>

@@ -82,6 +82,20 @@ public partial class InventoryViewModel : ObservableObject
         }
     }
 
+    partial void OnSelectedVendorChanged(InventoryVendor? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        VendorName = value.Name;
+        VendorContact = value.ContactName ?? string.Empty;
+        VendorPhone = value.Phone ?? string.Empty;
+        VendorEmail = value.Email ?? string.Empty;
+        VendorOrderDay = value.TypicalOrderDay ?? string.Empty;
+    }
+
     partial void OnSelectedItemChanged(InventoryItem? value)
     {
         if (value is null)
@@ -322,7 +336,10 @@ public partial class InventoryViewModel : ObservableObject
         var dialog = new SaveFileDialog
         {
             FileName = fileName,
-            Filter = "CSV file (*.csv)|*.csv|Excel workbook (*.xlsx)|*.xlsx"
+            DefaultExt = ".csv",
+            AddExtension = true,
+            Filter = "CSV file (*.csv)|*.csv|Excel workbook (*.xlsx)|*.xlsx",
+            FilterIndex = 1
         };
         if (dialog.ShowDialog() != true)
         {
@@ -331,8 +348,15 @@ public partial class InventoryViewModel : ObservableObject
 
         try
         {
-            save(dialog.FileName);
-            StatusMessage = $"Saved {dialog.FileName}";
+            var path = dialog.FileName;
+            var extension = dialog.FilterIndex == 2 ? ".xlsx" : ".csv";
+            if (!path.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
+            {
+                path = Path.ChangeExtension(path, extension);
+            }
+
+            save(path);
+            StatusMessage = $"Saved {path}";
         }
         catch (Exception ex)
         {

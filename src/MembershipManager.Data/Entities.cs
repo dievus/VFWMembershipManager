@@ -137,6 +137,8 @@ public class InventoryItem
 
     public bool IsLowStock => Active && OnHand <= ReorderPoint;
     public decimal SuggestedOrderQty => Math.Max(ParLevel - OnHand, 0);
+    public string CategoryName => MembershipLabels.CategoryName(Category);
+    public string UnitName => MembershipLabels.UnitName(Unit);
 }
 
 public class InventoryMovement
@@ -161,6 +163,7 @@ public class InventoryOrder
     public InventoryOrderStatus Status { get; set; } = InventoryOrderStatus.Draft;
     public string? Notes { get; set; }
     public List<InventoryOrderLine> Lines { get; set; } = new();
+    public string StatusName => MembershipLabels.OrderStatusName(Status);
 }
 
 public class InventoryOrderLine

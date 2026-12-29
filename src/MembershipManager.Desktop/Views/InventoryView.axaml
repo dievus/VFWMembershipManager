@@ -1,37 +1,34 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="MembershipManager.Views.InventoryView">
-    <DockPanel>
-        <StackPanel DockPanel.Dock="Top">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
             <TextBlock Text="Inventory" Classes="pageTitle" />
-            <TextBlock Text="Track canteen stock, import daily counts or sales, and build vendor order lists." Classes="pageSubtitle" />
-            <WrapPanel Margin="0,0,0,12">
-                <Button Content="Import daily update" Command="{Binding ImportDailyCommand}" Margin="0,0,8,8" />
-                <Button Content="Export stock" Command="{Binding ExportStockCommand}" Margin="0,0,8,8" />
-                <Button Content="Download template" Command="{Binding ExportTemplateCommand}" Margin="0,0,8,8" />
-                <Button Content="Build order list" Command="{Binding BuildOrdersCommand}" Margin="0,0,8,8" />
-                <Button Content="Export order list" Command="{Binding ExportOrdersCommand}" Margin="0,0,8,8" />
-                <Button Content="Save order quantity" Command="{Binding SaveOrderQtyCommand}" Margin="0,0,8,8" />
-                <Button Content="Mark ordered" Command="{Binding MarkOrderedCommand}" Margin="0,0,8,8" />
-                <Button Content="Mark received" Command="{Binding MarkReceivedCommand}" Margin="0,0,8,8" />
+            <TextBlock Text="Track bar and kitchen stock, import daily counts or sales, and build vendor order lists." Classes="pageSubtitle" />
+            <WrapPanel Margin="0,0,0,4">
+                <Button Content="Import daily update" Classes="primary" Command="{Binding ImportDailyCommand}" Margin="0,0,8,8" />
+                <Button Content="Export stock" Classes="secondary" Command="{Binding ExportStockCommand}" Margin="0,0,8,8" />
+                <Button Content="Download template" Classes="secondary" Command="{Binding ExportTemplateCommand}" Margin="0,0,8,8" />
+                <Button Content="Build order list" Classes="secondary" Command="{Binding BuildOrdersCommand}" Margin="0,0,8,8" />
+                <Button Content="Export order list" Classes="secondary" Command="{Binding ExportOrdersCommand}" Margin="0,0,8,8" />
             </WrapPanel>
             <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource OkBrush}" TextWrapping="Wrap" Margin="0,0,0,4" />
             <TextBlock Text="{Binding ErrorMessage}" Foreground="{StaticResource DangerBrush}" TextWrapping="Wrap" Margin="0,0,0,8" />
-        </StackPanel>
-        <TabControl>
-            <TabItem Header="Stock">
-                <DockPanel Margin="0,8,0,0">
+
+            <Border Classes="card" Margin="0,0,0,12">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Stock" FontWeight="SemiBold" Margin="0,0,0,8" />
                     <Grid DockPanel.Dock="Top" ColumnDefinitions="*,180,140" Margin="0,0,0,8">
                         <TextBox Text="{Binding SearchText}" Margin="0,0,8,0" />
                         <ComboBox Grid.Column="1" ItemsSource="{Binding CategoryFilters}" SelectedItem="{Binding SelectedCategory}" Margin="0,0,8,0" />
                         <CheckBox Grid.Column="2" Content="Low stock only" IsChecked="{Binding LowStockOnly}" VerticalAlignment="Center" />
                     </Grid>
-                    <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" AutoGenerateColumns="False" IsReadOnly="True">
+                    <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" AutoGenerateColumns="False" IsReadOnly="True" Height="240">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="SKU" Binding="{Binding Sku}" Width="90" />
                             <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="180" />
-                            <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="90" />
-                            <DataGridTextColumn Header="Unit" Binding="{Binding Unit}" Width="80" />
+                            <DataGridTextColumn Header="Category" Binding="{Binding CategoryName}" Width="110" />
+                            <DataGridTextColumn Header="Unit" Binding="{Binding UnitName}" Width="80" />
                             <DataGridTextColumn Header="On hand" Binding="{Binding OnHand}" Width="80" />
                             <DataGridTextColumn Header="Par" Binding="{Binding ParLevel}" Width="70" />
                             <DataGridTextColumn Header="Reorder" Binding="{Binding ReorderPoint}" Width="80" />
@@ -40,49 +37,62 @@
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>
-            </TabItem>
-            <TabItem Header="Item">
-                <ScrollViewer>
-                    <StackPanel Margin="0,12,0,0" MaxWidth="520" HorizontalAlignment="Left">
-                        <Button Content="New item" Command="{Binding NewItemCommand}" HorizontalAlignment="Left" Margin="0,0,0,8" />
-                        <TextBlock Text="SKU" />
-                        <TextBox Text="{Binding Sku}" Margin="0,0,0,8" />
-                        <TextBlock Text="Name" />
-                        <TextBox Text="{Binding ItemName}" Margin="0,0,0,8" />
-                        <TextBlock Text="Category" />
-                        <ComboBox ItemsSource="{Binding CategoryOptions}" SelectedItem="{Binding SelectedItemCategory}" Margin="0,0,0,8" />
-                        <TextBlock Text="Unit" />
-                        <ComboBox ItemsSource="{Binding UnitOptions}" SelectedItem="{Binding SelectedUnit}" Margin="0,0,0,8" />
-                        <TextBlock Text="On hand" />
-                        <TextBox Text="{Binding OnHand}" Margin="0,0,0,8" />
-                        <TextBlock Text="Par level" />
-                        <TextBox Text="{Binding ParLevel}" Margin="0,0,0,8" />
-                        <TextBlock Text="Reorder point" />
-                        <TextBox Text="{Binding ReorderPoint}" Margin="0,0,0,8" />
-                        <TextBlock Text="Unit cost" />
-                        <TextBox Text="{Binding UnitCost}" Margin="0,0,0,8" />
-                        <TextBlock Text="Vendor" />
-                        <ComboBox ItemsSource="{Binding Vendors}" SelectedItem="{Binding SelectedItemVendor}" Margin="0,0,0,8" />
-                        <Button Content="Save item" Command="{Binding SaveItemCommand}" HorizontalAlignment="Left" />
-                    </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-            <TabItem Header="Vendors">
-                <DockPanel Margin="0,8,0,0">
-                    <StackPanel DockPanel.Dock="Right" Width="280" Margin="12,0,0,0">
-                        <TextBlock Text="Name" />
-                        <TextBox Text="{Binding VendorName}" Margin="0,0,0,8" />
-                        <TextBlock Text="Contact" />
-                        <TextBox Text="{Binding VendorContact}" Margin="0,0,0,8" />
-                        <TextBlock Text="Phone" />
-                        <TextBox Text="{Binding VendorPhone}" Margin="0,0,0,8" />
-                        <TextBlock Text="Email" />
-                        <TextBox Text="{Binding VendorEmail}" Margin="0,0,0,8" />
-                        <TextBlock Text="Typical order day" />
-                        <TextBox Text="{Binding VendorOrderDay}" Margin="0,0,0,8" />
-                        <Button Content="Save vendor" Command="{Binding SaveVendorCommand}" HorizontalAlignment="Left" />
-                    </StackPanel>
-                    <DataGrid ItemsSource="{Binding Vendors}" SelectedItem="{Binding SelectedVendor}" AutoGenerateColumns="False" IsReadOnly="True">
+            </Border>
+
+            <Border Classes="card" Margin="0,0,0,12">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right" Content="New item" Classes="secondary"
+                                Command="{Binding NewItemCommand}" Margin="0" />
+                        <TextBlock Text="Item" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </DockPanel>
+                    <Grid ColumnDefinitions="*,12,*,12,*,12,*" RowDefinitions="Auto,12,Auto,12,Auto">
+                        <StackPanel>
+                            <TextBlock Text="SKU" Classes="fieldLabel" />
+                            <TextBox Text="{Binding Sku}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Name" Classes="fieldLabel" />
+                            <TextBox Text="{Binding ItemName}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="Category" Classes="fieldLabel" />
+                            <ComboBox ItemsSource="{Binding CategoryOptions}" SelectedItem="{Binding SelectedItemCategory}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="6">
+                            <TextBlock Text="Unit" Classes="fieldLabel" />
+                            <ComboBox ItemsSource="{Binding UnitOptions}" SelectedItem="{Binding SelectedUnit}" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="2">
+                            <TextBlock Text="On hand" Classes="fieldLabel" />
+                            <TextBox Text="{Binding OnHand}" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="2" Grid.Column="2">
+                            <TextBlock Text="Par level" Classes="fieldLabel" />
+                            <TextBox Text="{Binding ParLevel}" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="2" Grid.Column="4">
+                            <TextBlock Text="Reorder point" Classes="fieldLabel" />
+                            <TextBox Text="{Binding ReorderPoint}" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="2" Grid.Column="6">
+                            <TextBlock Text="Unit cost" Classes="fieldLabel" />
+                            <TextBox Text="{Binding UnitCost}" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="4">
+                            <TextBlock Text="Vendor" Classes="fieldLabel" />
+                            <ComboBox ItemsSource="{Binding Vendors}" SelectedItem="{Binding SelectedItemVendor}" />
+                        </StackPanel>
+                    </Grid>
+                    <Button Content="Save item" Classes="primary" Command="{Binding SaveItemCommand}"
+                            HorizontalAlignment="Left" Margin="0,12,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Vendors" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <DataGrid ItemsSource="{Binding Vendors}" SelectedItem="{Binding SelectedVendor}" AutoGenerateColumns="False" IsReadOnly="True" Height="160" Margin="0,0,0,12">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="160" />
                             <DataGridTextColumn Header="Contact" Binding="{Binding ContactName}" Width="140" />
@@ -91,23 +101,48 @@
                             <DataGridTextColumn Header="Order day" Binding="{Binding TypicalOrderDay}" Width="110" />
                         </DataGrid.Columns>
                     </DataGrid>
-                </DockPanel>
-            </TabItem>
-            <TabItem Header="Orders">
-                <DockPanel Margin="0,8,0,0">
-                    <DataGrid DockPanel.Dock="Top" Height="180" ItemsSource="{Binding Orders}" SelectedItem="{Binding SelectedOrder}" AutoGenerateColumns="False" IsReadOnly="True" Margin="0,0,0,8">
+                    <Grid ColumnDefinitions="*,12,*,12,*,12,*" RowDefinitions="Auto,12,Auto">
+                        <StackPanel>
+                            <TextBlock Text="Name" Classes="fieldLabel" />
+                            <TextBox Text="{Binding VendorName}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Contact" Classes="fieldLabel" />
+                            <TextBox Text="{Binding VendorContact}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="Phone" Classes="fieldLabel" />
+                            <TextBox Text="{Binding VendorPhone}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="6">
+                            <TextBlock Text="Email" Classes="fieldLabel" />
+                            <TextBox Text="{Binding VendorEmail}" />
+                        </StackPanel>
+                        <StackPanel Grid.Row="2">
+                            <TextBlock Text="Typical order day" Classes="fieldLabel" />
+                            <TextBox Text="{Binding VendorOrderDay}" />
+                        </StackPanel>
+                    </Grid>
+                    <Button Content="Save vendor" Classes="primary" Command="{Binding SaveVendorCommand}"
+                            HorizontalAlignment="Left" Margin="0,12,0,0" />
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Orders" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <DataGrid ItemsSource="{Binding Orders}" SelectedItem="{Binding SelectedOrder}" AutoGenerateColumns="False" IsReadOnly="True" Height="140" Margin="0,0,0,8">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Vendor" Binding="{Binding Vendor.Name}" Width="180" />
-                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="100" />
+                            <DataGridTextColumn Header="Status" Binding="{Binding StatusName}" Width="100" />
                             <DataGridTextColumn Header="Created" Binding="{Binding CreatedAt}" Width="160" />
                         </DataGrid.Columns>
                     </DataGrid>
-                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
-                        <TextBlock Text="Order quantity" VerticalAlignment="Center" Margin="0,0,8,0" />
-                        <TextBox Text="{Binding OrderQty}" Width="80" Margin="0,0,8,0" />
-                        <Button Content="Save quantity" Command="{Binding SaveOrderQtyCommand}" />
-                    </StackPanel>
-                    <DataGrid ItemsSource="{Binding OrderLines}" SelectedItem="{Binding SelectedOrderLine}" AutoGenerateColumns="False" IsReadOnly="True">
+                    <WrapPanel Margin="0,0,0,8">
+                        <Button Content="Mark ordered" Classes="secondary" Command="{Binding MarkOrderedCommand}" Margin="0,0,8,8" />
+                        <Button Content="Mark received" Classes="primary" Command="{Binding MarkReceivedCommand}" Margin="0,0,8,8" />
+                    </WrapPanel>
+                    <DataGrid ItemsSource="{Binding OrderLines}" SelectedItem="{Binding SelectedOrderLine}" AutoGenerateColumns="False" IsReadOnly="True" Height="180" Margin="0,0,0,8">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="SKU" Binding="{Binding Item.Sku}" Width="90" />
                             <DataGridTextColumn Header="Name" Binding="{Binding Item.Name}" Width="180" />
@@ -116,8 +151,13 @@
                             <DataGridTextColumn Header="Order qty" Binding="{Binding OrderQty}" Width="90" />
                         </DataGrid.Columns>
                     </DataGrid>
-                </DockPanel>
-            </TabItem>
-        </TabControl>
-    </DockPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="Order quantity" Classes="fieldLabel" VerticalAlignment="Center" Margin="0,0,8,0" />
+                        <TextBox Text="{Binding OrderQty}" Width="80" Margin="0,0,8,0" />
+                        <Button Content="Save quantity" Classes="secondary" Command="{Binding SaveOrderQtyCommand}" Margin="0" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

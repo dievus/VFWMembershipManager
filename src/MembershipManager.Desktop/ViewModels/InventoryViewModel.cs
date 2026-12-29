@@ -81,6 +81,20 @@ public partial class InventoryViewModel : ObservableObject
         }
     }
 
+    partial void OnSelectedVendorChanged(InventoryVendor? value)
+    {
+        if (value is null)
+        {
+            return;
+        }
+
+        VendorName = value.Name;
+        VendorContact = value.ContactName ?? string.Empty;
+        VendorPhone = value.Phone ?? string.Empty;
+        VendorEmail = value.Email ?? string.Empty;
+        VendorOrderDay = value.TypicalOrderDay ?? string.Empty;
+    }
+
     partial void OnSelectedItemChanged(InventoryItem? value)
     {
         if (value is null)
@@ -331,6 +345,11 @@ public partial class InventoryViewModel : ObservableObject
 
         try
         {
+            if (string.IsNullOrWhiteSpace(Path.GetExtension(path)))
+            {
+                path += ".csv";
+            }
+
             save(path);
             StatusMessage = $"Saved {path}";
         }

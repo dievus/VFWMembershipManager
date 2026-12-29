@@ -78,7 +78,7 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string webPort = NetworkSettings.DefaultPort.ToString();
     [ObservableProperty] private string webStatus = "The web server is off.";
     [ObservableProperty] private string webUrls = string.Empty;
-    [ObservableProperty] private bool inventoryEnabled = true;
+    public ObservableCollection<PluginToggle> Plugins { get; } = new();
 
     [RelayCommand]
     private void Load()
@@ -107,7 +107,7 @@ public partial class SettingsViewModel : ObservableObject
         SelectedAccessMode = AccessModeOptions.FirstOrDefault(m => m.Value == network.AccessMode) ?? AccessModeOptions[0];
         WebPort = network.Port.ToString();
         RefreshWebStatus();
-        InventoryEnabled = _services.Plugins.IsEnabled(PluginRegistry.InventoryId);
+        LoadPlugins();
     }
 
     [RelayCommand]
@@ -179,9 +179,13 @@ public partial class SettingsViewModel : ObservableObject
         ErrorMessage = string.Empty;
         try
         {
-            _services.Plugins.SetEnabled(PluginRegistry.InventoryId, InventoryEnabled);
+            foreach (var plugin in Plugins)
+            {
+                _services.Plugins.SetEnabled(plugin.Id, plugin.Enabled);
+            }
+
             _onSaved();
-            StatusMessage = InventoryEnabled ? "Inventory is on." : "Inventory is off.";
+            StatusMessage = "Plugins saved.";
         }
         catch (Exception ex)
         {
@@ -286,6 +290,20 @@ public partial class SettingsViewModel : ObservableObject
         return rules;
     }
 
+    private void LoadPlugins()
+    {
+        Plugins.Clear();
+        foreach (var plugin in _services.Plugins.List())
+        {
+            Plugins.Add(new PluginToggle
+            {
+                Id = plugin.Id,
+                Name = plugin.Name,
+                Enabled = plugin.Enabled
+            });
+        }
+    }
+
     private void RefreshWebStatus()
     {
         WebStatus = _services.Web.StatusText;
@@ -303,4 +321,11 @@ public partial class SettingsViewModel : ObservableObject
 
         return amount;
     }
+}
+
+public partial class PluginToggle : ObservableObject
+{
+    public string Id { get; init; } = string.Empty;
+    public string Name { get; init; } = string.Empty;
+    [ObservableProperty] private bool enabled;
 }

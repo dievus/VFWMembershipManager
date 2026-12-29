@@ -27,6 +27,7 @@ public static class AppDialogs
         var file = await owner.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             SuggestedFileName = suggestedName,
+            DefaultExtension = extensions.FirstOrDefault()?.TrimStart('.'),
             FileTypeChoices =
             [
                 new FilePickerFileType(filterName) { Patterns = extensions.Select(NormalizePattern).ToArray() }
