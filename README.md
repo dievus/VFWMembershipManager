@@ -9,7 +9,7 @@ Windows uses the original WPF app. Linux and Mac use a separate desktop build wi
 Get the latest files from the [GitHub releases](https://github.com/dievus/VFWMembershipManager/releases) page:
 
 - **Windows:** `MembershipManager.exe`
-- **Ubuntu or Debian:** `vfw-membership-manager_1.3.5_amd64.deb`
+- **Ubuntu or Debian:** `vfw-membership-manager_1.3.6_amd64.deb`
 - **Apple Silicon Mac:** `VFW-Membership-Manager-osx-arm64.zip`
 - **Intel Mac:** `VFW-Membership-Manager-osx-x64.zip`
 
@@ -22,7 +22,7 @@ Download `MembershipManager.exe` and run it. If Windows SmartScreen asks, choose
 ### Ubuntu or Debian
 
 ```bash
-sudo apt install ./vfw-membership-manager_1.3.5_amd64.deb
+sudo apt install ./vfw-membership-manager_1.3.6_amd64.deb
 ```
 
 The app then appears as VFW Membership Manager. The Linux desktop needs the usual X11 libraries, including `libx11-6`, `libice6`, `libsm6`, and `libfontconfig1`.
@@ -59,7 +59,7 @@ The app creates a local HTTPS certificate the first time the server starts. The 
 
 This computer tries to trust that certificate for the signed-in user. Other computers on the network may show a certificate warning until they trust the `.cer` file.
 
-Sign in with the same officer username and password used in the desktop app. The first officer account is still created only in the desktop app. Officers can add a Staff account in Settings. Staff sign in from a browser and get the membership kiosk: look up a member, add a new member, or renew one and record the dues. Staff accounts cannot open the desktop app, reports, import, settings, or delete members.
+Sign in with the same officer username and password used in the desktop app. The first officer account is still created only in the desktop app. Officers can add a Staff account in Settings. Staff sign in from a browser and get the membership kiosk: look up a member, update that member's information, add a new member, or renew one and record the dues. Staff accounts cannot open the desktop app, reports, import, settings, or delete members.
 
 The browser pages adjust for desktop, tablet, and phone screens. On a smaller screen, use **Menu** to open the navigation. Click a member row to select it, then use **Edit**, or double-click the row to open the record.
 
@@ -114,7 +114,7 @@ powershell -ExecutionPolicy Bypass -File scripts/publish.ps1
 That writes:
 
 - `publish\MembershipManager.exe` and `publish\win-x64\` for Windows
-- `publish\linux-x64\` and `publish\vfw-membership-manager_1.3.5_amd64.deb` for Ubuntu/Debian
+- `publish\linux-x64\` and `publish\vfw-membership-manager_1.3.6_amd64.deb` for Ubuntu/Debian
 - `publish\VFW Membership Manager-osx-arm64.app` for Apple Silicon Macs
 - `publish\VFW Membership Manager-osx-x64.app` for Intel Macs
 
@@ -133,7 +133,7 @@ Run `publish\MembershipManager.exe` on the post computer.
 Install the `.deb`:
 
 ```bash
-sudo apt install ./vfw-membership-manager_1.3.5_amd64.deb
+sudo apt install ./vfw-membership-manager_1.3.6_amd64.deb
 ```
 
 Or run `publish/linux-x64/MembershipManager`. Keep that whole folder together; the app needs the runtime files beside the binary. The Linux desktop needs the usual X11 libraries, including `libx11-6`, `libice6`, `libsm6`, and `libfontconfig1`.

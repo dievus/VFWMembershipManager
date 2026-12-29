@@ -156,6 +156,7 @@ input[type="file"] { max-width: 100%; }
 .kiosk-card { background: white; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
 .kiosk-card h2 { margin-bottom: 4px; }
 .kiosk-card p { margin: 0 0 6px; }
+.kiosk-card-actions { display: grid; gap: 8px; margin-top: 8px; }
 .kiosk .card input, .kiosk .card select { font-size: 18px; padding: 12px; }
 @media (max-width: 1100px) {
   .member-filters { grid-template-columns: minmax(160px, 1fr) 1fr; }

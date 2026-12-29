@@ -27,7 +27,7 @@ internal static class WebApi
             if (user is not null && user.IsStaff && !StaffAllowed(context.HttpContext.Request))
             {
                 return Results.Json(
-                    new { error = "Staff accounts can only look up, add, or renew members." },
+                    new { error = "Staff accounts can only look up, add, update, or renew members." },
                     statusCode: StatusCodes.Status403Forbidden);
             }
 
@@ -353,6 +353,12 @@ internal static class WebApi
 
     private static IResult SaveMember(AppServices services, HttpContext http, MemberSaveRequest request, int id) => Run(() =>
     {
+        var user = CurrentUser(http, services);
+        if (user?.IsStaff == true && id != 0)
+        {
+            return SaveStaffMemberUpdate(services, request, id, user.DisplayName);
+        }
+
         if (!MembershipLabels.TryParseType(request.Type, out var type) && !Enum.TryParse(request.Type, true, out type))
         {
             throw new InvalidOperationException("Choose a membership type.");
@@ -369,14 +375,8 @@ internal static class WebApi
             method = PaymentMethod.Cash;
         }
 
-        var user = CurrentUser(http, services);
         if (user?.IsStaff == true)
         {
-            if (id != 0)
-            {
-                throw new InvalidOperationException("Staff accounts can add a member, but they cannot edit an existing record.");
-            }
-
             status = MemberStatus.Active;
             request = request with
             {
@@ -514,8 +514,52 @@ internal static class WebApi
             periodEndLabel = member.IsLifeMember ? "Life" : member.PeriodEnd.ToString("MMM d, yyyy"),
             phone = member.Phone ?? string.Empty,
             email = member.Email ?? string.Empty,
+            nationalMemberNumber = member.NationalMemberNumber ?? string.Empty,
+            streetAddress = member.StreetAddress ?? string.Empty,
+            city = member.City ?? string.Empty,
+            state = member.State ?? string.Empty,
+            postalCode = member.PostalCode ?? string.Empty,
+            dateOfBirth = member.DateOfBirth,
+            branchOfService = member.BranchOfService ?? string.Empty,
+            sponsorId = member.SponsorId,
             member.IsLifeMember
         };
+    }
+
+    private static IResult SaveStaffMemberUpdate(AppServices services, MemberSaveRequest request, int id, string recordedBy)
+    {
+        var existing = services.Members.Get(id) ?? throw new InvalidOperationException("That member was not found.");
+        var saved = services.Members.Save(
+            new Member
+            {
+                Id = existing.Id,
+                FirstName = request.FirstName ?? string.Empty,
+                LastName = request.LastName ?? string.Empty,
+                Type = existing.Type,
+                Status = existing.Status,
+                JoinDate = existing.JoinDate,
+                PeriodStart = existing.PeriodStart,
+                PeriodEnd = existing.PeriodEnd,
+                NationalMemberNumber = request.NationalMemberNumber,
+                StreetAddress = request.StreetAddress,
+                City = request.City,
+                State = request.State,
+                PostalCode = request.PostalCode,
+                Phone = request.Phone,
+                Email = request.Email,
+                DateOfBirth = request.DateOfBirth,
+                BranchOfService = request.BranchOfService,
+                SponsorId = existing.Type == MembershipType.Social ? request.SponsorId : existing.SponsorId,
+                IsLifeMember = existing.IsLifeMember,
+                IsGrandfathered = existing.IsGrandfathered,
+                Notes = existing.Notes
+            },
+            false,
+            0,
+            PaymentMethod.Cash,
+            recordedBy);
+        var loaded = services.Members.Get(saved.Id)!;
+        return Results.Ok(StaffMemberCard(services, loaded));
     }
 
     private static object StaffSearchCard(MemberListItem row) => new
@@ -578,7 +622,7 @@ internal static class WebApi
             parts[0].Equals("api", StringComparison.OrdinalIgnoreCase) &&
             parts[1].Equals("members", StringComparison.OrdinalIgnoreCase) &&
             int.TryParse(parts[2], out _) &&
-            HttpMethods.IsGet(method))
+            (HttpMethods.IsGet(method) || HttpMethods.IsPut(method)))
         {
             return true;
         }

@@ -844,6 +844,7 @@ function renderKiosk() {
   document.getElementById("kioskSignOut").onclick = signOut;
   if (kiosk.view === "add") renderKioskAdd();
   else if (kiosk.view === "renew") renderKioskRenew();
+  else if (kiosk.view === "update") renderKioskUpdate();
   else if (kiosk.view === "done") renderKioskDone();
   else renderKioskSearch();
 }
@@ -899,11 +900,29 @@ function paintKioskResults() {
       <p>${escapeHtml(row.localMemberNumber)} · ${escapeHtml(row.membershipTypeName)} · ${escapeHtml(row.statusName)}</p>
       <p>${row.paidLabel === "Life" ? "Life" : `${escapeHtml(row.paidLabel)} until ${escapeHtml(row.periodEndLabel)}`}</p>
       <p>${escapeHtml(row.phone || "No phone")} · ${escapeHtml(row.email || "No email")}</p>
-      ${kioskCanRenew(row) ? `<button class="primary big" data-renew="${row.id}">Renew</button>` : ""}
+      <div class="kiosk-card-actions">
+        <button class="secondary big" data-update="${row.id}">Update</button>
+        ${kioskCanRenew(row) ? `<button class="primary big" data-renew="${row.id}">Renew</button>` : ""}
+      </div>
     </article>`).join("");
+  host.querySelectorAll("[data-update]").forEach(button => {
+    button.onclick = () => openKioskUpdate(Number(button.dataset.update));
+  });
   host.querySelectorAll("[data-renew]").forEach(button => {
     button.onclick = () => openKioskRenew(Number(button.dataset.renew));
   });
+}
+
+async function openKioskUpdate(id) {
+  kiosk.member = await api("/api/members/" + id);
+  kiosk.sponsors = kiosk.member.type === "Social"
+    ? await api("/api/members/sponsors?" + new URLSearchParams({
+        excludeId: String(id),
+        includeId: kiosk.member.sponsorId ? String(kiosk.member.sponsorId) : ""
+      }))
+    : [];
+  kiosk.view = "update";
+  renderKiosk();
 }
 
 async function openKioskRenew(id) {
@@ -1023,6 +1042,72 @@ function renderKioskAdd() {
         })
       });
       kiosk.message = `${saved.firstName} ${saved.lastName} was added as ${saved.localMemberNumber}.`;
+      kiosk.view = "done";
+      renderKiosk();
+    } catch (error) {
+      document.getElementById("kioskError").textContent = error.message;
+    }
+  };
+}
+
+function renderKioskUpdate() {
+  const member = kiosk.member;
+  document.getElementById("kioskBody").innerHTML = `
+    <button class="secondary" id="kioskBack">Back to search</button>
+    <form id="kioskUpdate" class="card">
+      <h2>Update member</h2>
+      <p>${escapeHtml(member.localMemberNumber)} · ${escapeHtml(member.membershipTypeName)} · ${escapeHtml(member.statusName)}</p>
+      ${field("First name", "firstName", member.firstName)}
+      ${field("Last name", "lastName", member.lastName)}
+      ${field("National member number", "nationalMemberNumber", member.nationalMemberNumber)}
+      ${field("Street address", "streetAddress", member.streetAddress)}
+      ${field("City", "city", member.city)}
+      ${field("State", "state", member.state)}
+      ${field("ZIP", "postalCode", member.postalCode)}
+      ${field("Phone", "phone", member.phone)}
+      ${field("Email", "email", member.email)}
+      ${field("Date of birth", "dateOfBirth", isoDate(member.dateOfBirth), "date")}
+      ${field("Branch of service", "branchOfService", member.branchOfService)}
+      ${member.type === "Social" ? `
+        <label>Sponsor</label>
+        <select name="sponsorId"><option value="">Choose a sponsor</option>${kiosk.sponsors.map(s => `<option value="${s.id}" ${member.sponsorId === s.id ? "selected" : ""}>${escapeHtml(s.label)}</option>`).join("")}</select>` : ""}
+      <p class="error" id="kioskError"></p>
+      <button class="primary big" type="submit">Save information</button>
+    </form>`;
+  document.getElementById("kioskBack").onclick = () => { kiosk.view = "search"; renderKiosk(); };
+  document.getElementById("kioskUpdate").onsubmit = async event => {
+    event.preventDefault();
+    const form = event.target;
+    try {
+      const saved = await api("/api/members/" + member.id, {
+        method: "PUT",
+        body: JSON.stringify({
+          firstName: form.firstName.value,
+          lastName: form.lastName.value,
+          type: member.type,
+          status: member.status,
+          joinDate: isoDate(new Date()),
+          periodStart: isoDate(new Date()),
+          periodEnd: isoDate(new Date()),
+          nationalMemberNumber: form.nationalMemberNumber.value,
+          streetAddress: form.streetAddress.value,
+          city: form.city.value,
+          state: form.state.value,
+          postalCode: form.postalCode.value,
+          phone: form.phone.value,
+          email: form.email.value,
+          dateOfBirth: form.dateOfBirth.value || null,
+          branchOfService: form.branchOfService.value,
+          sponsorId: form.sponsorId && form.sponsorId.value ? Number(form.sponsorId.value) : member.sponsorId,
+          isLifeMember: member.isLifeMember,
+          isGrandfathered: false,
+          notes: null,
+          recordOpeningPayment: false,
+          openingAmount: 0,
+          openingMethod: "Cash"
+        })
+      });
+      kiosk.message = `${saved.firstName} ${saved.lastName} was updated.`;
       kiosk.view = "done";
       renderKiosk();
     } catch (error) {
