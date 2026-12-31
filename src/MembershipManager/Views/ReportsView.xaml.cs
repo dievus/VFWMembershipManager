@@ -20,6 +20,7 @@ public partial class ReportsView : UserControl
             "Number" => 130,
             "First name" => 140,
             "Last name" => 160,
+            "Date of birth" => 120,
             "Type" => 190,
             "Status" => 90,
             "Paid" => 80,
@@ -31,7 +32,7 @@ public partial class ReportsView : UserControl
             _ => 140
         };
         e.Column.MinWidth = e.Column.Width.DisplayValue;
-        if (header == "Period end" && e.Column is DataGridTextColumn dateColumn)
+        if (header is "Period end" or "Date of birth" && e.Column is DataGridTextColumn dateColumn)
         {
             dateColumn.Binding = new Binding(header)
             {

@@ -135,21 +135,21 @@ public partial class ReportsViewModel : ObservableObject
 
     private static Type ColumnType(string column) => column switch
     {
-        "Period end" => typeof(DateTime),
+        "Period end" or "Date of birth" => typeof(DateTime),
         "Days left" or "Active" or "Lapsed" or "Deceased" or "Transferred" or "Total" => typeof(int),
         _ => typeof(string)
     };
 
     private static object CellValue(string column, string cell)
     {
-        if (column == "Period end")
+        if (column is "Period end" or "Date of birth")
         {
             if (DateTime.TryParse(cell, out var date))
             {
                 return date.Date;
             }
 
-            return cell == "Life" ? MembershipManager.Data.MembershipRules.LifePeriodEnd : DBNull.Value;
+            return column == "Period end" && cell == "Life" ? MembershipManager.Data.MembershipRules.LifePeriodEnd : DBNull.Value;
         }
 
         if (ColumnType(column) == typeof(int) && int.TryParse(cell, out var number))

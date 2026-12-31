@@ -44,6 +44,8 @@ public sealed class ReportGridRow
     public string Number { get; init; } = string.Empty;
     public string FirstName { get; init; } = string.Empty;
     public string LastName { get; init; } = string.Empty;
+    public DateTime DateOfBirth { get; init; }
+    public string DateOfBirthLabel { get; init; } = string.Empty;
     public string Type { get; init; } = string.Empty;
     public string Status { get; init; } = string.Empty;
     public string Paid { get; init; } = string.Empty;
@@ -89,11 +91,22 @@ public sealed class ReportGridRow
             periodLabel = parsed.Date == MembershipRules.LifePeriodEnd.Date ? "Life" : parsed.ToString("MMM d, yyyy");
         }
 
+        var birthText = Cell("Date of birth");
+        DateTime dateOfBirth = default;
+        var birthLabel = birthText;
+        if (DateTime.TryParse(birthText, out var birth))
+        {
+            dateOfBirth = birth.Date;
+            birthLabel = birth.ToString("MMM d, yyyy");
+        }
+
         return new ReportGridRow
         {
             Number = Cell("Number"),
             FirstName = Cell("First name"),
             LastName = Cell("Last name"),
+            DateOfBirth = dateOfBirth,
+            DateOfBirthLabel = birthLabel,
             Type = Cell("Type"),
             Status = Cell("Status"),
             Paid = Cell("Paid"),
@@ -269,12 +282,13 @@ public sealed class ReportService
     private static ReportTable Roster(List<Member> members, DateTime today) => new()
     {
         Title = "Member roster",
-        Columns = new[] { "Number", "First name", "Last name", "Type", "Status", "Paid", "Period end", "Phone", "Email" },
+        Columns = new[] { "Number", "First name", "Last name", "Date of birth", "Type", "Status", "Paid", "Period end", "Phone", "Email" },
         Rows = members.Select(m => (IReadOnlyList<string>)new[]
         {
             m.LocalMemberNumber,
             m.FirstName,
             m.LastName,
+            m.DateOfBirth?.ToString("yyyy-MM-dd") ?? "",
             TypeLabel(m),
             MembershipLabels.StatusName(m.Status),
             m.IsLifeMember ? "Life" : MembershipRules.IsPaidThrough(m, today) ? "Paid" : "Unpaid",

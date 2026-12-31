@@ -37,7 +37,7 @@ public partial class ReportsView : UserControl
                 Width = new DataGridLength(width),
                 MinWidth = width,
                 Binding = new Binding(BindingPath(column)),
-                SortMemberPath = column == "Period end" ? "PeriodEnd" : BindingPath(column)
+                SortMemberPath = column == "Period end" ? "PeriodEnd" : column == "Date of birth" ? "DateOfBirth" : BindingPath(column)
             };
             ReportsGrid.Columns.Add(textColumn);
         }
@@ -48,6 +48,7 @@ public partial class ReportsView : UserControl
         "Number" => "Number",
         "First name" => "FirstName",
         "Last name" => "LastName",
+        "Date of birth" => "DateOfBirthLabel",
         "Type" => "Type",
         "Status" => "Status",
         "Paid" => "Paid",
@@ -68,6 +69,7 @@ public partial class ReportsView : UserControl
         "Number" => 130,
         "First name" => 140,
         "Last name" => 160,
+        "Date of birth" => 120,
         "Type" => 190,
         "Status" => 90,
         "Paid" => 80,

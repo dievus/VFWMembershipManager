@@ -197,12 +197,13 @@ public sealed class ReportService
     private static ReportTable Roster(List<Member> members, DateTime today) => new()
     {
         Title = "Member roster",
-        Columns = new[] { "Number", "First name", "Last name", "Type", "Status", "Paid", "Period end", "Phone", "Email" },
+        Columns = new[] { "Number", "First name", "Last name", "Date of birth", "Type", "Status", "Paid", "Period end", "Phone", "Email" },
         Rows = members.Select(m => (IReadOnlyList<string>)new[]
         {
             m.LocalMemberNumber,
             m.FirstName,
             m.LastName,
+            m.DateOfBirth?.ToString("yyyy-MM-dd") ?? "",
             TypeLabel(m),
             MembershipLabels.StatusName(m.Status),
             m.IsLifeMember ? "Life" : MembershipRules.IsPaidThrough(m, today) ? "Paid" : "Unpaid",
