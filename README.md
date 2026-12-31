@@ -10,7 +10,7 @@ Get the latest files from the [GitHub releases](https://github.com/dievus/VFWMem
 
 - **Windows installer:** `VFW-Post-Manager-Setup.exe`
 - **Windows portable:** `PostManager.exe`
-- **Ubuntu or Debian:** `vfw-post-manager_1.5.0_amd64.deb`
+- **Ubuntu or Debian:** `vfw-post-manager_1.5.1_amd64.deb`
 - **Apple Silicon Mac:** `VFW-Post-Manager-osx-arm64.dmg` or `VFW-Post-Manager-osx-arm64.zip`
 - **Intel Mac:** `VFW-Post-Manager-osx-x64.dmg` or `VFW-Post-Manager-osx-x64.zip`
 
@@ -23,7 +23,7 @@ Run `VFW-Post-Manager-Setup.exe` to install the app, or download `PostManager.ex
 ### Ubuntu or Debian
 
 ```bash
-sudo apt install ./vfw-post-manager_1.5.0_amd64.deb
+sudo apt install ./vfw-post-manager_1.5.1_amd64.deb
 ```
 
 The app then appears as VFW Post Manager. The Linux desktop needs the usual X11 libraries, including `libx11-6`, `libice6`, `libsm6`, and `libfontconfig1`.
@@ -94,7 +94,7 @@ Build a draft order from low-stock items, grouped by vendor. Edit quantities if 
 
 - **VFW Post** and **VFW Auxiliary** follow national membership. Store the national member number. The membership period runs from the signup or renewal date for one year.
 - **Associate** is for veterans who do not meet Post or Auxiliary requirements. The membership year is 1 January through 31 December.
-- **Social** membership requires a sponsor, unless the Social member is marked Grandfathered. Officers set in Settings which membership types may sponsor new Social members, and how many new Social members one person of that type may sponsor from January 1 through December 31. A limit of 0 means that type cannot sponsor. A blank limit means no yearly cap. The count starts over on January 1. Social members use the same calendar year as Associate members. Grandfathered Social members must renew by June 30 of the calendar year. If they do not, the application removes grandfathered status after that date.
+- **Social** membership requires a sponsor, unless the Social member is marked Grandfathered. When choosing a sponsor, type a name or member number in the search box to narrow the list. Officers set in Settings which membership types may sponsor new Social members, and how many new Social members one person of that type may sponsor from January 1 through December 31. A limit of 0 means that type cannot sponsor. A blank limit means no yearly cap. The count starts over on January 1. Social members use the same calendar year as Associate members. Grandfathered Social members must renew by June 30 of the calendar year. If they do not, the application removes grandfathered status after that date.
 - **VFW Post** and **VFW Auxiliary** members can be marked as life members. Life members do not owe annual dues and do not lapse.
 
 ## Dues
@@ -137,7 +137,7 @@ powershell -ExecutionPolicy Bypass -File scripts/publish.ps1
 That writes:
 
 - `publish\PostManager.exe`, `publish\VFW-Post-Manager-Setup.exe`, and `publish\win-x64\` for Windows
-- `publish\linux-x64\` and `publish\vfw-post-manager_1.5.0_amd64.deb` for Ubuntu/Debian
+- `publish\linux-x64\` and `publish\vfw-post-manager_1.5.1_amd64.deb` for Ubuntu/Debian
 - `publish\VFW Post Manager-osx-arm64.app`, `publish\VFW-Post-Manager-osx-arm64.zip`, and `publish\VFW-Post-Manager-osx-arm64.dmg` for Apple Silicon Macs
 - `publish\VFW Post Manager-osx-x64.app`, `publish\VFW-Post-Manager-osx-x64.zip`, and `publish\VFW-Post-Manager-osx-x64.dmg` for Intel Macs
 
@@ -156,7 +156,7 @@ Run `publish\PostManager.exe` on the post computer.
 Install the `.deb`:
 
 ```bash
-sudo apt install ./vfw-post-manager_1.5.0_amd64.deb
+sudo apt install ./vfw-post-manager_1.5.1_amd64.deb
 ```
 
 Or run `publish/linux-x64/PostManager`. Keep that whole folder together; the app needs the runtime files beside the binary. The Linux desktop needs the usual X11 libraries, including `libx11-6`, `libice6`, `libsm6`, and `libfontconfig1`.

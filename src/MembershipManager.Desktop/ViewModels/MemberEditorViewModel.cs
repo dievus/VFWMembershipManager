@@ -13,6 +13,7 @@ public partial class MemberEditorViewModel : ObservableObject
     private int? _originalSponsorId;
     private bool _periodTouched;
     private readonly HashSet<int> _removedDocumentIds = new();
+    private IReadOnlyList<SponsorOption> _allSponsors = [];
 
     public MemberEditorViewModel(AppServices services, int? memberId)
     {
@@ -57,6 +58,7 @@ public partial class MemberEditorViewModel : ObservableObject
     [ObservableProperty] private string branchOfService = string.Empty;
     [ObservableProperty] private ObservableCollection<SponsorOption> sponsors = new();
     [ObservableProperty] private SponsorOption? selectedSponsor;
+    [ObservableProperty] private string sponsorSearch = string.Empty;
     [ObservableProperty] private string notes = string.Empty;
     [ObservableProperty] private bool showNationalNumber;
     [ObservableProperty] private bool showSponsor;
@@ -73,6 +75,8 @@ public partial class MemberEditorViewModel : ObservableObject
     [ObservableProperty] private ObservableCollection<PaymentRow> payments = new();
     [ObservableProperty] private ObservableCollection<ApplicationDocumentItem> applications = new();
     [ObservableProperty] private ApplicationDocumentItem? selectedApplication;
+
+    partial void OnSponsorSearchChanged(string value) => ApplySponsorFilter();
 
     partial void OnSelectedTypeChanged(OptionItem<MembershipType> value)
     {
@@ -333,13 +337,28 @@ public partial class MemberEditorViewModel : ObservableObject
     {
         if (!ShowSponsor)
         {
+            _allSponsors = [];
             Sponsors = new ObservableCollection<SponsorOption>();
             SelectedSponsor = null;
+            SponsorSearch = string.Empty;
             return;
         }
 
-        Sponsors = new ObservableCollection<SponsorOption>(
-            _services.Members.GetEligibleSponsors(_memberId == 0 ? null : _memberId, _originalSponsorId));
+        _allSponsors = _services.Members.GetEligibleSponsors(_memberId == 0 ? null : _memberId, _originalSponsorId);
+        ApplySponsorFilter();
+    }
+
+    private void ApplySponsorFilter()
+    {
+        var selected = SelectedSponsor;
+        var filtered = _allSponsors.Where(sponsor => MembershipManager.Data.SponsorSearch.Matches(sponsor.Label, SponsorSearch)).ToList();
+        if (selected is not null && filtered.All(sponsor => sponsor.Id != selected.Id))
+        {
+            filtered.Insert(0, selected);
+        }
+
+        Sponsors = new ObservableCollection<SponsorOption>(filtered);
+        SelectedSponsor = selected is null ? null : Sponsors.FirstOrDefault(sponsor => sponsor.Id == selected.Id);
     }
 }
 

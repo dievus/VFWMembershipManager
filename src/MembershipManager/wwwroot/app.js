@@ -70,6 +70,39 @@ function escapeHtml(value) {
   }[ch]));
 }
 
+function sponsorMatches(label, query) {
+  const text = String(query || "").trim().toLowerCase();
+  return !text || String(label || "").toLowerCase().includes(text);
+}
+
+function sponsorPickerMarkup() {
+  return `
+    <div class="sponsor-picker">
+      <input type="search" class="sponsor-search" placeholder="Search by name or member number" autocomplete="off" />
+      <select name="sponsorId"></select>
+    </div>`;
+}
+
+function bindSponsorPicker(container, sponsors, selectedId, emptyLabel) {
+  const root = container.querySelector(".sponsor-picker");
+  if (!root) return;
+  const search = root.querySelector(".sponsor-search");
+  const select = root.querySelector("select[name=sponsorId]");
+  let current = selectedId ? String(selectedId) : "";
+  const paint = () => {
+    const matches = sponsors.filter(sponsor => sponsorMatches(sponsor.label, search.value));
+    if (current && !matches.some(sponsor => String(sponsor.id) === current)) {
+      const selected = sponsors.find(sponsor => String(sponsor.id) === current);
+      if (selected) matches.unshift(selected);
+    }
+    select.innerHTML = `<option value="">${escapeHtml(emptyLabel)}</option>` +
+      matches.map(sponsor => `<option value="${sponsor.id}" ${String(sponsor.id) === current ? "selected" : ""}>${escapeHtml(sponsor.label)}</option>`).join("");
+  };
+  search.oninput = paint;
+  select.onchange = () => { current = select.value; };
+  paint();
+}
+
 async function boot() {
   try {
     state.officer = await api("/api/auth/me");
@@ -386,7 +419,7 @@ async function openMemberEditor(id) {
           ${field("Branch of service", "branchOfService", member?.branchOfService)}
           <label class="check"><input type="checkbox" name="isGrandfathered" ${member?.isGrandfathered ? "checked" : ""} /> Grandfathered</label>
           <label>Sponsor</label>
-          <select name="sponsorId"><option value="">None</option>${sponsors.map(s => `<option value="${s.id}" ${member?.sponsorId === s.id ? "selected" : ""}>${escapeHtml(s.label)}</option>`).join("")}</select>
+          ${sponsorPickerMarkup()}
           <label>Notes</label>
           <textarea name="notes">${escapeHtml(member?.notes || "")}</textarea>
         </div>
@@ -405,6 +438,7 @@ async function openMemberEditor(id) {
       </div>
     </form>`);
   document.getElementById("cancelModal").onclick = closeModal;
+  bindSponsorPicker(document.getElementById("memberForm"), sponsors, member?.sponsorId, "None");
   document.getElementById("memberForm").onsubmit = async event => {
     event.preventDefault();
     const form = event.target;
@@ -1361,7 +1395,7 @@ function renderKioskAdd() {
       ${field("Email", "email", "")}
       <div id="kioskSponsor" class="hidden">
         <label>Sponsor</label>
-        <select name="sponsorId"><option value="">Choose a sponsor</option>${kiosk.sponsors.map(s => `<option value="${s.id}">${escapeHtml(s.label)}</option>`).join("")}</select>
+        ${sponsorPickerMarkup()}
       </div>
       <p class="muted" id="kioskQuote">${escapeHtml(quote.summary || "")}</p>
       ${field("Period start", "periodStart", isoDate(quote.periodStart), "date")}
@@ -1372,6 +1406,7 @@ function renderKioskAdd() {
       <p class="error" id="kioskError"></p>
       <button class="primary big" type="submit">Save member and payment</button>
     </form>`;
+  bindSponsorPicker(document.getElementById("kioskAddForm"), kiosk.sponsors, null, "Choose a sponsor");
   const type = document.getElementById("kioskType");
   const refreshSponsor = () => document.getElementById("kioskSponsor").classList.toggle("hidden", type.value !== "Social");
   type.onchange = async () => {
@@ -1432,11 +1467,12 @@ function renderKioskUpdate() {
       ${field("Branch of service", "branchOfService", member.branchOfService)}
       ${member.type === "Social" ? `
         <label>Sponsor</label>
-        <select name="sponsorId"><option value="">Choose a sponsor</option>${kiosk.sponsors.map(s => `<option value="${s.id}" ${member.sponsorId === s.id ? "selected" : ""}>${escapeHtml(s.label)}</option>`).join("")}</select>` : ""}
+        ${sponsorPickerMarkup()}` : ""}
       <p class="error" id="kioskError"></p>
       <button class="primary big" type="submit">Save information</button>
     </form>`;
   document.getElementById("kioskBack").onclick = () => { kiosk.view = "search"; renderKiosk(); };
+  if (member.type === "Social") bindSponsorPicker(document.getElementById("kioskUpdate"), kiosk.sponsors, member.sponsorId, "Choose a sponsor");
   document.getElementById("kioskUpdate").onsubmit = async event => {
     event.preventDefault();
     const form = event.target;

@@ -81,6 +81,10 @@
                                       IsVisible="{Binding ShowGrandfathered}"
                                       AutomationProperties.AutomationId="MemberGrandfatheredCheck" />
                             <TextBlock Text="Sponsor" Classes="fieldLabel" />
+                            <TextBox Text="{Binding SponsorSearch}"
+                                     Watermark="Search by name or member number"
+                                     Margin="0,0,0,6"
+                                     AutomationProperties.AutomationId="MemberSponsorSearch" />
                             <ComboBox ItemsSource="{Binding Sponsors}" SelectedItem="{Binding SelectedSponsor}"
                                       Margin="0,0,0,10"
                                       AutomationProperties.AutomationId="MemberSponsorCombo" />

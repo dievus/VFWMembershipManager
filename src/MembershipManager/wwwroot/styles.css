@@ -51,6 +51,7 @@ input, select, textarea {
   margin-bottom: 10px;
 }
 textarea { min-height: 70px; resize: vertical; }
+.sponsor-picker .sponsor-search { margin-bottom: 6px; }
 
 .shell { display: grid; grid-template-columns: 240px 1fr; height: 100vh; overflow: hidden; }
 .topbar, .nav-backdrop, .menu-btn { display: none; }

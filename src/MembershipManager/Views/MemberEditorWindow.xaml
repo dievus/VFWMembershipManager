@@ -91,6 +91,11 @@
                                       Visibility="{Binding ShowGrandfathered, Converter={StaticResource BoolToVisibility}}"
                                       AutomationProperties.AutomationId="MemberGrandfatheredCheck" />
                             <TextBlock Text="Sponsor" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding SponsorSearch, UpdateSourceTrigger=PropertyChanged}"
+                                     Margin="0,0,0,6"
+                                     AutomationProperties.AutomationId="MemberSponsorSearch"
+                                     AutomationProperties.HelpText="Search by name or member number"
+                                     ToolTip="Search by name or member number" />
                             <ComboBox ItemsSource="{Binding Sponsors}" SelectedItem="{Binding SelectedSponsor}"
                                       DisplayMemberPath="Label" Margin="0,0,0,10"
                                       AutomationProperties.AutomationId="MemberSponsorCombo" />
