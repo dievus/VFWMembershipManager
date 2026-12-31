@@ -132,7 +132,8 @@ textarea { min-height: 70px; resize: vertical; }
 
 table { width: 100%; border-collapse: collapse; background: white; }
 th, td { border-bottom: 1px solid var(--line); padding: 8px; text-align: left; white-space: nowrap; }
-th { color: var(--muted); font-weight: 600; cursor: pointer; }
+th { color: var(--muted); font-weight: 600; cursor: pointer; user-select: none; }
+th.sorted { color: var(--navy); }
 tr.selected { background: #eef3f8; }
 #memberTable tbody tr { cursor: pointer; }
 .table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: white; max-width: 100%; }

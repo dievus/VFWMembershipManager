@@ -9,9 +9,11 @@ const state = {
   reportType: "All types",
   reportStatus: "All statuses",
   reportPaid: "All dues",
-  sort: { key: null, dir: 1 },
+  tableSort: {},
   navOpen: false
 };
+
+const tableRefreshers = {};
 
 const app = document.getElementById("app");
 
@@ -263,27 +265,41 @@ async function renderDashboard(page) {
     </div>
     <div class="card" style="margin-bottom:12px">
       <h2>Counts by type</h2>
-      ${table(["Type", "Active", "Lapsed", "Deceased", "Transferred", "Total"], data.byType.map(row => [row.typeName, row.active, row.lapsed, row.deceased, row.transferred, row.total]))}
+      <div id="dashTypeTable"></div>
     </div>
     <div class="grid-2">
       <div class="card">
         <h2>Lapsed members</h2>
-        <div class="dash-list">${memberMiniTable(data.lapsed, "Expired")}</div>
+        <div class="dash-list" id="dashLapsed"></div>
       </div>
       <div class="card">
         <h2>Expiring within 60 days</h2>
-        <div class="dash-list">${memberMiniTable(data.expiring, "Expires")}</div>
+        <div class="dash-list" id="dashExpiring"></div>
       </div>
     </div>`;
+  const paintDashTables = () => {
+    document.getElementById("dashTypeTable").innerHTML = table(
+      ["Type", "Active", "Lapsed", "Deceased", "Transferred", "Total"],
+      data.byType.map(row => [row.typeName, row.active, row.lapsed, row.deceased, row.transferred, row.total]),
+      "",
+      "dash-types");
+    document.getElementById("dashLapsed").innerHTML = memberMiniTable(data.lapsed, "Expired", "dash-lapsed");
+    document.getElementById("dashExpiring").innerHTML = memberMiniTable(data.expiring, "Expires", "dash-expiring");
+    bindSortableTables(page);
+  };
+  tableRefreshers["dash-types"] = paintDashTables;
+  tableRefreshers["dash-lapsed"] = paintDashTables;
+  tableRefreshers["dash-expiring"] = paintDashTables;
   document.getElementById("refreshDash").onclick = () => renderDashboard(page);
+  paintDashTables();
 }
 
 function stat(label, value) {
   return `<div class="card stat"><label>${label}</label><div class="value">${escapeHtml(value)}</div></div>`;
 }
 
-function memberMiniTable(rows, dateHeader) {
-  return table(["First name", "Last name", "Type", dateHeader], (rows || []).map(row => [row.firstName, row.lastName, row.membershipTypeName, row.periodEndLabel]));
+function memberMiniTable(rows, dateHeader, sortId) {
+  return table(["First name", "Last name", "Type", dateHeader], (rows || []).map(row => [row.firstName, row.lastName, row.membershipTypeName, row.periodEndLabel]), "", sortId);
 }
 
 async function renderMembers(page) {
@@ -313,12 +329,17 @@ async function renderMembers(page) {
       paid: document.getElementById("paidFilter").value
     });
     state.members = await api("/api/members?" + params.toString());
+    paintMembers();
+  };
+  const paintMembers = () => {
     document.getElementById("memberTable").innerHTML = membersTable(state.members);
     document.getElementById("memberStatus").textContent = state.members.length
       ? `${state.members.length} member(s)`
       : "No members match this search. Add a member from your paper records.";
     bindMemberRows();
+    bindSortableTables(page);
   };
+  tableRefreshers.members = paintMembers;
   ["memberSearch", "typeFilter", "statusFilter", "paidFilter"].forEach(id => {
     document.getElementById(id).oninput = reload;
     document.getElementById(id).onchange = reload;
@@ -331,8 +352,21 @@ async function renderMembers(page) {
 }
 
 function membersTable(rows) {
-  const headers = ["Number", "First name", "Last name", "Type", "Status", "Dues", "Period", "Phone", "Email", "Sponsor", "Application"];
-  const body = rows.map(row => `
+  const columns = [
+    { header: "Number", value: row => row.localMemberNumber },
+    { header: "First name", value: row => row.firstName },
+    { header: "Last name", value: row => row.lastName },
+    { header: "Type", value: row => row.typeName },
+    { header: "Status", value: row => row.statusName },
+    { header: "Dues", value: row => row.paidLabel },
+    { header: "Period", value: row => row.periodStart },
+    { header: "Phone", value: row => row.phone },
+    { header: "Email", value: row => row.email },
+    { header: "Sponsor", value: row => row.sponsorName },
+    { header: "Application", value: row => row.applicationLabel }
+  ];
+  const ordered = sortedRows(rows, state.tableSort.members, (row, column) => columns[column].value(row));
+  const body = ordered.map(row => `
     <tr data-id="${row.id}" class="${state.selectedMemberId === row.id ? "selected" : ""}">
       <td>${escapeHtml(row.localMemberNumber)}</td>
       <td>${escapeHtml(row.firstName)}</td>
@@ -346,7 +380,7 @@ function membersTable(rows) {
       <td>${escapeHtml(row.sponsorName)}</td>
       <td>${escapeHtml(row.applicationLabel)}</td>
     </tr>`).join("");
-  return `<table><thead><tr>${headers.map(h => `<th>${h}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>`;
+  return `<table data-sort-id="members"><thead><tr>${headerCells(columns.map(column => column.header), "members")}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
 function bindMemberRows() {
@@ -480,13 +514,25 @@ async function openMemberEditor(id) {
       document.getElementById("memberError").textContent = error.message;
     }
   };
-  if (id) bindApplications(id);
+  if (id) {
+    bindApplications(id);
+    paintPaymentHistory(member);
+  }
+}
+
+function paintPaymentHistory(member) {
+  const host = document.getElementById("paymentHistory");
+  if (!host) return;
+  const rows = (member.payments || []).map(p => [dateLabel(p.paymentDate), money(p.amount), p.methodName, `${dateLabel(p.periodStart)} – ${dateLabel(p.periodEnd)}`, p.notes || ""]);
+  tableRefreshers.payments = () => paintPaymentHistory(member);
+  host.innerHTML = table(["Date", "Amount", "Method", "Period", "Notes"], rows, "wrap-cells", "payments");
+  bindSortableTables(document.getElementById("modal"));
 }
 
 function applicationBlock(member) {
   const files = (member.applications || []).map(file => `<div><a href="/api/members/${member.id}/applications/${file.id}" target="_blank">${escapeHtml(file.originalFileName)}</a> <button type="button" class="danger" data-remove="${file.id}">Remove</button></div>`).join("") || "<p class='muted'>No application files yet.</p>";
   const payments = (member.payments || []).length
-    ? table(["Date", "Amount", "Method", "Period", "Notes"], member.payments.map(p => [dateLabel(p.paymentDate), money(p.amount), p.methodName, `${dateLabel(p.periodStart)} – ${dateLabel(p.periodEnd)}`, p.notes || ""]), "wrap-cells")
+    ? `<div id="paymentHistory"></div>`
     : `<p class="muted">No payments recorded.</p>`;
   return `
     <div class="card" style="margin:12px 0">
@@ -628,7 +674,7 @@ async function renderInventory(page, selectedItemId) {
     </form>
     <form class="card" id="vendorForm" style="margin-bottom:12px">
       <h2>Vendors</h2>
-      ${table(["Name", "Contact", "Phone", "Email", "Order day"], vendors.map(v => [v.name, v.contactName, v.phone, v.email, v.typicalOrderDay]))}
+      <div id="vendorTable"></div>
       <div class="grid-4" style="margin-top:12px">
         ${field("Name", "name", "")}
         ${field("Contact", "contactName", "")}
@@ -664,17 +710,18 @@ async function renderInventory(page, selectedItemId) {
       lowStock: document.getElementById("lowStockOnly").checked
     });
     const rows = await api("/api/inventory/items?" + params.toString());
-    document.getElementById("inventoryTable").innerHTML = table(
-      ["SKU", "Name", "Category", "Unit", "On hand", "Par", "Reorder", "Vendor"],
-      rows.map(row => [row.sku, row.name, row.categoryName, row.unitName, row.onHand, row.parLevel, row.reorderPoint, row.vendorName]));
-    document.querySelectorAll("#inventoryTable tbody tr").forEach((tr, index) => {
-      tr.onclick = () => fillItemForm(rows[index]);
-    });
-    if (selectedItemId) {
-      const selected = rows.find(row => row.id === selectedItemId);
-      if (selected) fillItemForm(selected);
-    }
+    paintInventoryItems(rows, selectedItemId);
   };
+  const paintVendors = () => {
+    document.getElementById("vendorTable").innerHTML = table(
+      ["Name", "Contact", "Phone", "Email", "Order day"],
+      vendors.map(v => [v.name, v.contactName, v.phone, v.email, v.typicalOrderDay]),
+      "",
+      "vendors");
+    bindSortableTables(page);
+  };
+  tableRefreshers.vendors = paintVendors;
+  paintVendors();
   await reloadItems();
   ["inventorySearch", "inventoryCategory", "lowStockOnly"].forEach(id => {
     document.getElementById(id).oninput = reloadItems;
@@ -814,10 +861,13 @@ async function renderActivity(page) {
     document.getElementById("activityTable").innerHTML = table(
       ["When", "Who", "Username", "Action", "Details"],
       filtered.map(row => [dateTimeLabel(row.occurredAt), row.displayName, row.username, row.action, row.details]),
-      "wrap-cells");
+      "wrap-cells",
+      "activity");
     document.getElementById("activityStatus").textContent =
       filtered.length === 1 ? "1 activity record." : `${filtered.length} activity records.`;
+    bindSortableTables(page);
   };
+  tableRefreshers.activity = draw;
   document.getElementById("refreshActivity").onclick = () => renderActivity(page);
   document.getElementById("activitySearch").oninput = draw;
   draw();
@@ -850,8 +900,16 @@ async function renderReports(page) {
     state.reportStatus = document.getElementById("reportStatus").value;
     state.reportPaid = document.getElementById("reportPaid").value;
     const report = await api("/api/reports/" + state.reportKey + reportQueryString());
+    if (state.tableSort.reports && state.tableSort.reports.column >= report.columns.length) {
+      delete state.tableSort.reports;
+    }
     document.getElementById("reportTitle").textContent = report.title;
-    document.getElementById("reportTable").innerHTML = table(report.columns, report.rows);
+    const paintReport = () => {
+      document.getElementById("reportTable").innerHTML = table(report.columns, report.rows, "", "reports");
+      bindSortableTables(page);
+    };
+    tableRefreshers.reports = paintReport;
+    paintReport();
     document.getElementById("reportStatus").textContent = `${report.rows.length} row(s)`;
   };
   document.getElementById("reportKey").onchange = load;
@@ -990,7 +1048,7 @@ async function renderSettings(page) {
     </form>
     <div class="card" style="margin-bottom:12px">
       <h2>Accounts</h2>
-      ${table(["Name", "Username", "Role"], officers.map(o => [o.displayName, o.username, o.roleName]))}
+      <div id="officerTable"></div>
       <form id="officerForm" class="grid-4" style="margin-top:12px">
         ${field("Name", "displayName", "")}
         ${field("Username", "username", "")}
@@ -1015,6 +1073,16 @@ async function renderSettings(page) {
     </form>
     <p class="error" id="settingsError"></p>
     <p class="ok" id="settingsStatus"></p>`;
+  const paintOfficers = () => {
+    document.getElementById("officerTable").innerHTML = table(
+      ["Name", "Username", "Role"],
+      officers.map(o => [o.displayName, o.username, o.roleName]),
+      "",
+      "officers");
+    bindSortableTables(page);
+  };
+  tableRefreshers.officers = paintOfficers;
+  paintOfficers();
   document.getElementById("settingsForm").onsubmit = async event => {
     event.preventDefault();
     const form = event.target;
@@ -1182,10 +1250,98 @@ function field(label, name, value, type = "text") {
   return `<div><label>${label}</label><input name="${name}" type="${type}" value="${escapeHtml(shown)}" /></div>`;
 }
 
-function table(headers, rows, extraClass = "") {
-  return `<div class="table-wrap ${extraClass}"><table><thead><tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead><tbody>${
-    (rows || []).map(row => `<tr>${row.map(cell => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`).join("")
+function table(headers, rows, extraClass = "", sortId = "") {
+  const ordered = sortId
+    ? sortedRows(rows || [], state.tableSort[sortId], (row, column) => row[column])
+    : (rows || []);
+  const sortAttr = sortId ? ` data-sort-id="${escapeHtml(sortId)}"` : "";
+  return `<div class="table-wrap ${extraClass}"><table${sortAttr}><thead><tr>${headerCells(headers, sortId)}</tr></thead><tbody>${
+    ordered.map(row => `<tr>${row.map(cell => `<td>${escapeHtml(cell)}</td>`).join("")}</tr>`).join("")
   }</tbody></table></div>`;
+}
+
+function headerCells(headers, sortId) {
+  const sort = sortId ? state.tableSort[sortId] : null;
+  return headers.map((header, index) => {
+    const active = !!(sort && sort.column === index);
+    const mark = active ? (sort.dir < 0 ? " ▼" : " ▲") : "";
+    return `<th data-column="${index}"${active ? ` class="sorted"` : ""}>${escapeHtml(header)}${mark}</th>`;
+  }).join("");
+}
+
+function sortedRows(rows, sort, valueAt) {
+  const list = [...(rows || [])];
+  if (!sort || sort.column === null || sort.column === undefined) return list;
+  return list.sort((left, right) => compareSortValues(valueAt(left, sort.column), valueAt(right, sort.column)) * sort.dir);
+}
+
+function compareSortValues(left, right) {
+  const a = sortValue(left);
+  const b = sortValue(right);
+  if (a.empty || b.empty) {
+    if (a.empty && b.empty) return 0;
+    return a.empty ? 1 : -1;
+  }
+  if (a.kind === b.kind && (a.kind === "number" || a.kind === "date")) return a.value - b.value;
+  return String(a.value).localeCompare(String(b.value), undefined, { numeric: true, sensitivity: "base" });
+}
+
+function sortValue(value) {
+  if (value === null || value === undefined) return { empty: true };
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return { kind: "date", value: value.getTime() };
+  const text = String(value).trim();
+  if (!text || text === "—" || text === "-") return { empty: true };
+  if (/^\d{4}-\d{2}-\d{2}/.test(text)) {
+    const time = Date.parse(text);
+    if (!Number.isNaN(time)) return { kind: "date", value: time };
+  }
+  const rangeStart = text.split("–")[0].trim();
+  if (/[A-Za-z]{3}/.test(rangeStart) && /\d{4}/.test(rangeStart)) {
+    const time = Date.parse(rangeStart);
+    if (!Number.isNaN(time)) return { kind: "date", value: time };
+  }
+  const numeric = text.replace(/[$,]/g, "");
+  if (/^-?\d+(\.\d+)?$/.test(numeric)) return { kind: "number", value: Number(numeric) };
+  return { kind: "text", value: text };
+}
+
+function bindSortableTables(root = document) {
+  root.querySelectorAll("table[data-sort-id]").forEach(tableEl => {
+    const sortId = tableEl.dataset.sortId;
+    tableEl.querySelectorAll("thead th").forEach(th => {
+      th.onclick = event => {
+        event.preventDefault();
+        event.stopPropagation();
+        const column = Number(th.dataset.column);
+        const current = state.tableSort[sortId];
+        state.tableSort[sortId] = current && current.column === column
+          ? { column, dir: current.dir * -1 }
+          : { column, dir: 1 };
+        const refresh = tableRefreshers[sortId];
+        if (typeof refresh === "function") refresh();
+      };
+    });
+  });
+}
+
+function paintInventoryItems(rows, selectedItemId) {
+  const ordered = sortedRows(rows, state.tableSort.inventory, (row, column) => [
+    row.sku, row.name, row.categoryName, row.unitName, row.onHand, row.parLevel, row.reorderPoint, row.vendorName
+  ][column]);
+  tableRefreshers.inventory = () => paintInventoryItems(rows, selectedItemId);
+  document.getElementById("inventoryTable").innerHTML = table(
+    ["SKU", "Name", "Category", "Unit", "On hand", "Par", "Reorder", "Vendor"],
+    ordered.map(row => [row.sku, row.name, row.categoryName, row.unitName, row.onHand, row.parLevel, row.reorderPoint, row.vendorName]),
+    "",
+    "inventory");
+  document.querySelectorAll("#inventoryTable tbody tr").forEach((tr, index) => {
+    tr.onclick = () => fillItemForm(ordered[index]);
+  });
+  bindSortableTables(document.getElementById("inventoryTable"));
+  if (selectedItemId) {
+    const selected = ordered.find(row => row.id === selectedItemId);
+    if (selected) fillItemForm(selected);
+  }
 }
 
 function showModal(html) {
