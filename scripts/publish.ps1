@@ -3,7 +3,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $windowsProject = Join-Path $root "src\MembershipManager\MembershipManager.csproj"
 $desktopProject = Join-Path $root "src\MembershipManager.Desktop\MembershipManager.Desktop.csproj"
 $publishRoot = Join-Path $root "publish"
-$version = "1.5.2"
+$version = "1.5.3"
 
 function Publish-Project([string]$project, [string]$rid, [string]$output, [bool]$singleFile) {
     if (Test-Path $output) {
@@ -30,6 +30,7 @@ function New-MacApp([string]$publishDir, [string]$appDir) {
     New-Item -ItemType Directory -Path $macOs | Out-Null
     New-Item -ItemType Directory -Path $resources | Out-Null
     Copy-Item (Join-Path $publishDir "*") $macOs -Recurse -Force
+    Copy-Item (Join-Path $root "src\MembershipManager\Assets\app.icns") (Join-Path $resources "app.icns") -Force
     $plist = @"
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -47,6 +48,8 @@ function New-MacApp([string]$publishDir, [string]$appDir) {
   <string>$version</string>
   <key>CFBundleExecutable</key>
   <string>PostManager</string>
+  <key>CFBundleIconFile</key>
+  <string>app</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>LSMinimumSystemVersion</key>
@@ -67,12 +70,15 @@ function New-DebPackage([string]$linuxPublishDir, [string]$debPath) {
     $opt = Join-Path $stage "opt\vfw-post-manager"
     $bin = Join-Path $stage "usr\bin"
     $apps = Join-Path $stage "usr\share\applications"
+    $icons = Join-Path $stage "usr\share\icons\hicolor\256x256\apps"
     $debian = Join-Path $stage "DEBIAN"
-    New-Item -ItemType Directory -Path $opt, $bin, $apps, $debian | Out-Null
+    New-Item -ItemType Directory -Path $opt, $bin, $apps, $icons, $debian | Out-Null
     Copy-Item (Join-Path $linuxPublishDir "*") $opt -Recurse -Force
+    Copy-Item (Join-Path $root "src\MembershipManager\Assets\app-256.png") (Join-Path $icons "vfw-post-manager.png") -Force
+    Copy-Item (Join-Path $root "src\MembershipManager\Assets\app-256.png") (Join-Path $opt "vfw-post-manager.png") -Force
     $launcher = "#!/bin/sh`nexec /opt/vfw-post-manager/PostManager `"`$@`"`n"
     [System.IO.File]::WriteAllText((Join-Path $bin "vfw-post-manager"), $launcher)
-    $desktop = "[Desktop Entry]`nName=VFW Post Manager`nComment=Local VFW post membership and canteen records`nExec=/opt/vfw-post-manager/PostManager`nTerminal=false`nType=Application`nCategories=Office;`n"
+    $desktop = "[Desktop Entry]`nName=VFW Post Manager`nComment=Local VFW post membership and canteen records`nExec=/opt/vfw-post-manager/PostManager`nIcon=vfw-post-manager`nTerminal=false`nType=Application`nCategories=Office;`n"
     [System.IO.File]::WriteAllText((Join-Path $apps "vfw-post-manager.desktop"), $desktop)
     $control = "Package: vfw-post-manager`nVersion: $version`nSection: utils`nPriority: optional`nArchitecture: amd64`nDepends: libx11-6, libice6, libsm6, libfontconfig1`nMaintainer: VFW Post 2480`nDescription: Local VFW post manager`n Desktop application for membership records, dues, reports, inventory, and import/export.`n"
     [System.IO.File]::WriteAllText((Join-Path $debian "control"), $control)

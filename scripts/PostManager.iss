@@ -1,5 +1,5 @@
 #define MyAppName "VFW Post Manager"
-#define MyAppVersion "1.5.2"
+#define MyAppVersion "1.5.3"
 #define MyAppPublisher "VFW Post 2480"
 #define MyAppExeName "PostManager.exe"
 
@@ -16,6 +16,7 @@ OutputBaseFilename=VFW-Post-Manager-Setup
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=..\src\MembershipManager\Assets\app.ico
 PrivilegesRequired=admin
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\{#MyAppExeName}

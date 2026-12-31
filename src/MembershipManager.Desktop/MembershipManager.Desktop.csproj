@@ -20,6 +20,8 @@
     <EmbeddedResource Include="..\MembershipManager\wwwroot\**\*">
       <LogicalName>MembershipManager.wwwroot.%(Filename)%(Extension)</LogicalName>
     </EmbeddedResource>
+    <AvaloniaResource Include="..\MembershipManager\Assets\app.ico" Link="Assets\app.ico" />
+    <AvaloniaResource Include="..\MembershipManager\Assets\app.png" Link="Assets\app.png" />
   </ItemGroup>
 
   <ItemGroup>
@@ -40,12 +42,13 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <ApplicationTitle>VFW Post Manager</ApplicationTitle>
+    <ApplicationIcon>..\MembershipManager\Assets\app.ico</ApplicationIcon>
     <Product>VFW Post Manager</Product>
     <AssemblyName>PostManager</AssemblyName>
     <RootNamespace>MembershipManager</RootNamespace>
-    <Version>1.5.2</Version>
-    <FileVersion>1.5.2</FileVersion>
-    <InformationalVersion>1.5.2</InformationalVersion>
+    <Version>1.5.3</Version>
+    <FileVersion>1.5.3</FileVersion>
+    <InformationalVersion>1.5.3</InformationalVersion>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
     <UseAppHost>true</UseAppHost>
   </PropertyGroup>

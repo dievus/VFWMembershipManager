@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="wwwroot\**\*" />
+    <Resource Include="Assets\app.ico" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -25,12 +26,13 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationTitle>VFW Post Manager</ApplicationTitle>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <Product>VFW Post Manager</Product>
     <AssemblyName>PostManager</AssemblyName>
     <RootNamespace>MembershipManager</RootNamespace>
-    <Version>1.5.2</Version>
-    <FileVersion>1.5.2</FileVersion>
-    <InformationalVersion>1.5.2</InformationalVersion>
+    <Version>1.5.3</Version>
+    <FileVersion>1.5.3</FileVersion>
+    <InformationalVersion>1.5.3</InformationalVersion>
   </PropertyGroup>
 
 </Project>
