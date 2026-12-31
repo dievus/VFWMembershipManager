@@ -147,7 +147,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="4">
                             <TextBlock Text="Phone" Style="{StaticResource FieldLabel}" />
-                            <TextBox Text="{Binding VendorPhone, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBox Text="{Binding VendorPhone, UpdateSourceTrigger=PropertyChanged}" MaxLength="14" />
                         </StackPanel>
                         <StackPanel Grid.Column="6">
                             <TextBlock Text="Email" Style="{StaticResource FieldLabel}" />

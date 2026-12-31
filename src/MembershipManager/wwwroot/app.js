@@ -439,6 +439,7 @@ async function openMemberEditor(id) {
     </form>`);
   document.getElementById("cancelModal").onclick = closeModal;
   bindSponsorPicker(document.getElementById("memberForm"), sponsors, member?.sponsorId, "None");
+  bindContactInputs(document.getElementById("memberForm"));
   document.getElementById("memberForm").onsubmit = async event => {
     event.preventDefault();
     const form = event.target;
@@ -656,6 +657,7 @@ async function renderInventory(page, selectedItemId) {
         </div>`).join("") || `<p class="muted">No orders yet.</p>`}
     </div>`;
 
+  bindContactInputs(document.getElementById("vendorForm"));
   const reloadItems = async () => {
     const params = new URLSearchParams({
       q: document.getElementById("inventorySearch").value,
@@ -1137,8 +1139,48 @@ async function renderSettings(page) {
   };
 }
 
+function digitsOnly(value) {
+  return String(value || "").replace(/\D/g, "");
+}
+
+function formatPhoneInput(value) {
+  let digits = digitsOnly(value);
+  if (digits.length === 11 && digits.startsWith("1")) digits = digits.slice(1);
+  else if (digits.length > 11 && digits.startsWith("1")) digits = digits.slice(1);
+  if (digits.length > 10) digits = digits.slice(0, 10);
+  if (!digits) return "";
+  if (digits.length <= 3) return `(${digits}`;
+  if (digits.length <= 6) return `(${digits.slice(0, 3)}) ${digits.slice(3)}`;
+  return `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`;
+}
+
+function bindContactInputs(root = document) {
+  root.querySelectorAll('input[name="phone"]').forEach(input => {
+    input.setAttribute("inputmode", "tel");
+    input.setAttribute("maxlength", "14");
+    input.setAttribute("autocomplete", "tel");
+    input.setAttribute("placeholder", "(555) 111-2222");
+    input.value = formatPhoneInput(input.value);
+    if (input.dataset.phoneBound) return;
+    input.dataset.phoneBound = "1";
+    input.addEventListener("input", () => {
+      input.value = formatPhoneInput(input.value);
+    });
+  });
+  root.querySelectorAll('input[name="email"]').forEach(input => {
+    input.setAttribute("autocomplete", "email");
+    input.setAttribute("spellcheck", "false");
+    if (input.dataset.emailBound) return;
+    input.dataset.emailBound = "1";
+    input.addEventListener("blur", () => {
+      input.value = input.value.trim();
+    });
+  });
+}
+
 function field(label, name, value, type = "text") {
-  return `<div><label>${label}</label><input name="${name}" type="${type}" value="${escapeHtml(value ?? "")}" /></div>`;
+  const shown = name === "phone" ? formatPhoneInput(value) : (value ?? "");
+  return `<div><label>${label}</label><input name="${name}" type="${type}" value="${escapeHtml(shown)}" /></div>`;
 }
 
 function table(headers, rows, extraClass = "") {
@@ -1407,6 +1449,7 @@ function renderKioskAdd() {
       <button class="primary big" type="submit">Save member and payment</button>
     </form>`;
   bindSponsorPicker(document.getElementById("kioskAddForm"), kiosk.sponsors, null, "Choose a sponsor");
+  bindContactInputs(document.getElementById("kioskAddForm"));
   const type = document.getElementById("kioskType");
   const refreshSponsor = () => document.getElementById("kioskSponsor").classList.toggle("hidden", type.value !== "Social");
   type.onchange = async () => {
@@ -1473,6 +1516,7 @@ function renderKioskUpdate() {
     </form>`;
   document.getElementById("kioskBack").onclick = () => { kiosk.view = "search"; renderKiosk(); };
   if (member.type === "Social") bindSponsorPicker(document.getElementById("kioskUpdate"), kiosk.sponsors, member.sponsorId, "Choose a sponsor");
+  bindContactInputs(document.getElementById("kioskUpdate"));
   document.getElementById("kioskUpdate").onsubmit = async event => {
     event.preventDefault();
     const form = event.target;

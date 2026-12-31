@@ -251,7 +251,7 @@ public sealed class ReportService
                 m.FirstName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                 m.LastName.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                 m.LocalMemberNumber.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-                (m.Phone?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                ContactRules.PhoneMatches(m.Phone, query) ||
                 (m.Email?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false) ||
                 (m.NationalMemberNumber?.Contains(query, StringComparison.OrdinalIgnoreCase) ?? false));
         }

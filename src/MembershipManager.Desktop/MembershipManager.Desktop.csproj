@@ -46,9 +46,9 @@
     <Product>VFW Post Manager</Product>
     <AssemblyName>PostManager</AssemblyName>
     <RootNamespace>MembershipManager</RootNamespace>
-    <Version>1.5.3</Version>
-    <FileVersion>1.5.3</FileVersion>
-    <InformationalVersion>1.5.3</InformationalVersion>
+    <Version>1.5.4</Version>
+    <FileVersion>1.5.4</FileVersion>
+    <InformationalVersion>1.5.4</InformationalVersion>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
     <UseAppHost>true</UseAppHost>
   </PropertyGroup>

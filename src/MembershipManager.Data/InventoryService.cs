@@ -48,6 +48,16 @@ public sealed class InventoryService
             throw new InvalidOperationException("Enter the vendor name.");
         }
 
+        if (!ContactRules.TryNormalizePhone(input.Phone, out var phone, out var phoneError))
+        {
+            throw new InvalidOperationException(phoneError);
+        }
+
+        if (!ContactRules.TryNormalizeEmail(input.Email, out var email, out var emailError))
+        {
+            throw new InvalidOperationException(emailError);
+        }
+
         using var db = new MembershipDbContext(_databasePath);
         InventoryVendor entity;
         if (input.Id == 0)
@@ -63,8 +73,8 @@ public sealed class InventoryService
 
         entity.Name = input.Name.Trim();
         entity.ContactName = NullIfBlank(input.ContactName);
-        entity.Phone = NullIfBlank(input.Phone);
-        entity.Email = NullIfBlank(input.Email);
+        entity.Phone = phone;
+        entity.Email = email;
         entity.TypicalOrderDay = NullIfBlank(input.TypicalOrderDay);
         entity.Notes = NullIfBlank(input.Notes);
         db.SaveChanges();

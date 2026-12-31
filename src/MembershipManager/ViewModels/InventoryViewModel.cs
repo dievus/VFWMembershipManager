@@ -52,11 +52,30 @@ public partial class InventoryViewModel : ObservableObject
     [ObservableProperty] private string vendorContact = string.Empty;
     [ObservableProperty] private string vendorPhone = string.Empty;
     [ObservableProperty] private string vendorEmail = string.Empty;
+    private bool _formattingVendorPhone;
     [ObservableProperty] private string vendorOrderDay = string.Empty;
     [ObservableProperty] private string statusMessage = string.Empty;
     [ObservableProperty] private string errorMessage = string.Empty;
 
     partial void OnSearchTextChanged(string value) => LoadItems();
+
+    partial void OnVendorPhoneChanged(string value)
+    {
+        if (_formattingVendorPhone)
+        {
+            return;
+        }
+
+        var formatted = ContactRules.FormatPhoneInput(value);
+        if (formatted == value)
+        {
+            return;
+        }
+
+        _formattingVendorPhone = true;
+        VendorPhone = formatted;
+        _formattingVendorPhone = false;
+    }
     partial void OnSelectedCategoryChanged(string value) => LoadItems();
     partial void OnLowStockOnlyChanged(bool value) => LoadItems();
 

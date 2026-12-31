@@ -173,8 +173,18 @@ public sealed class ImportExportService
                 member.City = EmptyToNull(CsvHelper.Get(row, "City"));
                 member.State = EmptyToNull(CsvHelper.Get(row, "State"));
                 member.PostalCode = EmptyToNull(CsvHelper.Get(row, "PostalCode", "Zip"));
-                member.Phone = EmptyToNull(CsvHelper.Get(row, "Phone"));
-                member.Email = EmptyToNull(CsvHelper.Get(row, "Email"));
+                if (!ContactRules.TryNormalizePhone(CsvHelper.Get(row, "Phone"), out var phone, out var phoneError))
+                {
+                    throw new InvalidOperationException(phoneError);
+                }
+
+                if (!ContactRules.TryNormalizeEmail(CsvHelper.Get(row, "Email"), out var email, out var emailError))
+                {
+                    throw new InvalidOperationException(emailError);
+                }
+
+                member.Phone = phone;
+                member.Email = email;
                 member.DateOfBirth = TryParseDate(CsvHelper.Get(row, "DateOfBirth", "Date of Birth"), out var dob) ? dob : null;
                 member.BranchOfService = EmptyToNull(CsvHelper.Get(row, "BranchOfService", "Branch"));
                 member.Notes = EmptyToNull(CsvHelper.Get(row, "Notes"));

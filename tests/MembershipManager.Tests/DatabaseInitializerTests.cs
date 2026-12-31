@@ -295,4 +295,60 @@ public class DatabaseInitializerTests
             TestDb.Cleanup(path);
         }
     }
+
+    [Fact]
+    public void Initialize_StandardizesStoredPhoneNumbersAndEmails()
+    {
+        var path = TestDb.Create();
+        try
+        {
+            DatabaseInitializer.Initialize(path);
+            using (var db = new MembershipDbContext(path))
+            {
+                db.Members.Add(new Member
+                {
+                    LocalMemberNumber = "M-0001",
+                    FirstName = "Pat",
+                    LastName = "Lee",
+                    Type = MembershipType.Associate,
+                    Status = MemberStatus.Active,
+                    JoinDate = new DateTime(2026, 1, 15),
+                    PeriodStart = new DateTime(2026, 1, 1),
+                    PeriodEnd = new DateTime(2026, 12, 31),
+                    Phone = "(419)7349981",
+                    Email = "  Pat.Lee@example.com  ",
+                    CreatedAt = DateTime.Now,
+                    UpdatedAt = DateTime.Now
+                });
+                db.Members.Add(new Member
+                {
+                    LocalMemberNumber = "M-0002",
+                    FirstName = "Cam",
+                    LastName = "Short",
+                    Type = MembershipType.Associate,
+                    Status = MemberStatus.Active,
+                    JoinDate = new DateTime(2026, 1, 15),
+                    PeriodStart = new DateTime(2026, 1, 1),
+                    PeriodEnd = new DateTime(2026, 12, 31),
+                    Phone = "(419)388029",
+                    CreatedAt = DateTime.Now,
+                    UpdatedAt = DateTime.Now
+                });
+                db.SaveChanges();
+            }
+
+            DatabaseInitializer.Initialize(path);
+            using (var db = new MembershipDbContext(path))
+            {
+                var formatted = db.Members.Single(m => m.LocalMemberNumber == "M-0001");
+                Assert.Equal("(419) 734-9981", formatted.Phone);
+                Assert.Equal("Pat.Lee@example.com", formatted.Email);
+                Assert.Equal("(419)388029", db.Members.Single(m => m.LocalMemberNumber == "M-0002").Phone);
+            }
+        }
+        finally
+        {
+            TestDb.Cleanup(path);
+        }
+    }
 }

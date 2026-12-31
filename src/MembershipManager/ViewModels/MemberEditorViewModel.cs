@@ -55,6 +55,7 @@ public partial class MemberEditorViewModel : ObservableObject
     [ObservableProperty] private string postalCode = string.Empty;
     [ObservableProperty] private string phone = string.Empty;
     [ObservableProperty] private string email = string.Empty;
+    private bool _formattingPhone;
     [ObservableProperty] private DateTime? dateOfBirth;
     [ObservableProperty] private string branchOfService = string.Empty;
     [ObservableProperty] private ObservableCollection<SponsorOption> sponsors = new();
@@ -78,6 +79,24 @@ public partial class MemberEditorViewModel : ObservableObject
     [ObservableProperty] private ApplicationDocumentItem? selectedApplication;
 
     partial void OnSponsorSearchChanged(string value) => ApplySponsorFilter();
+
+    partial void OnPhoneChanged(string value)
+    {
+        if (_formattingPhone)
+        {
+            return;
+        }
+
+        var formatted = ContactRules.FormatPhoneInput(value);
+        if (formatted == value)
+        {
+            return;
+        }
+
+        _formattingPhone = true;
+        Phone = formatted;
+        _formattingPhone = false;
+    }
 
     partial void OnSelectedTypeChanged(OptionItem<MembershipType> value)
     {

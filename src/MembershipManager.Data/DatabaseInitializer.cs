@@ -105,8 +105,52 @@ public static class DatabaseInitializer
         EnsureSocialSponsorshipTable(db);
         Directory.CreateDirectory(DatabasePaths.ApplicationsDirectory(databasePath));
         Seed(db);
+        StandardizeContacts(db);
         LapseExpired(db, DateTime.Today);
         RemoveExpiredGrandfathered(db, DateTime.Today);
+    }
+
+    public static void StandardizeContacts(MembershipDbContext db)
+    {
+        var changed = false;
+        foreach (var member in db.Members)
+        {
+            var phone = ContactRules.NormalizePhoneOrKeep(member.Phone);
+            var email = ContactRules.NormalizeEmailOrKeep(member.Email);
+            if (!string.Equals(member.Phone, phone, StringComparison.Ordinal))
+            {
+                member.Phone = phone;
+                changed = true;
+            }
+
+            if (!string.Equals(member.Email, email, StringComparison.Ordinal))
+            {
+                member.Email = email;
+                changed = true;
+            }
+        }
+
+        foreach (var vendor in db.InventoryVendors)
+        {
+            var phone = ContactRules.NormalizePhoneOrKeep(vendor.Phone);
+            var email = ContactRules.NormalizeEmailOrKeep(vendor.Email);
+            if (!string.Equals(vendor.Phone, phone, StringComparison.Ordinal))
+            {
+                vendor.Phone = phone;
+                changed = true;
+            }
+
+            if (!string.Equals(vendor.Email, email, StringComparison.Ordinal))
+            {
+                vendor.Email = email;
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            db.SaveChanges();
+        }
     }
 
     public static void EnsureDocumentTable(MembershipDbContext db)

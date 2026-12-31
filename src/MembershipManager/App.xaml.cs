@@ -17,6 +17,14 @@ public partial class App : Application
             return;
         }
 
+        if (!SingleInstance.TryAcquire())
+        {
+            SingleInstance.ActivateExisting();
+            MessageBox.Show(SingleInstance.AlreadyRunningMessage, "VFW Post Manager", MessageBoxButton.OK, MessageBoxImage.Information);
+            Shutdown();
+            return;
+        }
+
         base.OnStartup(e);
         DispatcherUnhandledException += (_, args) =>
         {
@@ -43,6 +51,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _services?.Web.Stop();
+        SingleInstance.Release();
         base.OnExit(e);
     }
 

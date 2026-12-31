@@ -26,10 +26,23 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            if (!Program.IsPrimaryInstance)
+            {
+                _ = RejectSecondInstanceAsync(desktop);
+                base.OnFrameworkInitializationCompleted();
+                return;
+            }
+
             _ = StartAsync(desktop);
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static async Task RejectSecondInstanceAsync(IClassicDesktopStyleApplicationLifetime desktop)
+    {
+        await AppDialogs.AlertAsync(SingleInstance.AlreadyRunningMessage, "VFW Post Manager");
+        desktop.Shutdown();
     }
 
     private static async Task StartAsync(IClassicDesktopStyleApplicationLifetime desktop)

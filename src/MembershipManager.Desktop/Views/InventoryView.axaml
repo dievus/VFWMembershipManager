@@ -112,7 +112,7 @@
                         </StackPanel>
                         <StackPanel Grid.Column="4">
                             <TextBlock Text="Phone" Classes="fieldLabel" />
-                            <TextBox Text="{Binding VendorPhone}" />
+                            <TextBox Text="{Binding VendorPhone}" MaxLength="14" />
                         </StackPanel>
                         <StackPanel Grid.Column="6">
                             <TextBlock Text="Email" Classes="fieldLabel" />

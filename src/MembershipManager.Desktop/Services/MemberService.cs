@@ -70,7 +70,7 @@ public sealed class MemberService
             filtered = filtered.Where(m =>
                 m.FullName.Contains(q, StringComparison.OrdinalIgnoreCase) ||
                 m.LocalMemberNumber.Contains(q, StringComparison.OrdinalIgnoreCase) ||
-                (m.Phone?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                ContactRules.PhoneMatches(m.Phone, q) ||
                 (m.Email?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false) ||
                 (m.NationalMemberNumber?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false));
         }
@@ -329,10 +329,18 @@ public sealed class MemberService
             throw new InvalidOperationException("Join date is required.");
         }
 
-        if (!string.IsNullOrWhiteSpace(input.Email) && !input.Email.Contains('@'))
+        if (!ContactRules.TryNormalizePhone(input.Phone, out var phone, out var phoneError))
         {
-            throw new InvalidOperationException("Enter a valid email address, or leave email blank.");
+            throw new InvalidOperationException(phoneError);
         }
+
+        if (!ContactRules.TryNormalizeEmail(input.Email, out var email, out var emailError))
+        {
+            throw new InvalidOperationException(emailError);
+        }
+
+        input.Phone = phone ?? string.Empty;
+        input.Email = email ?? string.Empty;
 
         if (input.IsLifeMember && !MembershipRules.AllowsLifeMembership(input.Type))
         {

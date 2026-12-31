@@ -78,7 +78,7 @@
                             </StackPanel>
                         </Grid>
                         <TextBlock Text="Phone" Style="{StaticResource FieldLabel}" />
-                        <TextBox Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
+                        <TextBox Text="{Binding Phone, UpdateSourceTrigger=PropertyChanged}" MaxLength="14" Margin="0,0,0,10" />
                         <TextBlock Text="Email" Style="{StaticResource FieldLabel}" />
                         <TextBox Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
                         <TextBlock Text="Date of birth" Style="{StaticResource FieldLabel}" />
