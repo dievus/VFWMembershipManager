@@ -94,6 +94,15 @@ public class AppSetting
     public string Value { get; set; } = string.Empty;
 }
 
+public class SocialSponsorship
+{
+    public int Id { get; set; }
+    public int SponsorId { get; set; }
+    public int SocialMemberId { get; set; }
+    public DateTime AssignedAt { get; set; }
+    public int Year { get; set; }
+}
+
 public class ActivityLog
 {
     public int Id { get; set; }

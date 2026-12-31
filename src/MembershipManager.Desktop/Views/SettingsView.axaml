@@ -89,6 +89,38 @@
 
             <Border Classes="card" Margin="0,0,0,12">
                 <StackPanel>
+                    <TextBlock Text="Social sponsorship" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <TextBlock Text="Set how many new Social members one person of each membership type may sponsor from January 1 through December 31. Use 0 if that type cannot sponsor. Leave a box blank for no yearly limit. The count starts over on January 1."
+                               Classes="pageSubtitle" TextWrapping="Wrap" Margin="0,0,0,10" />
+                    <Grid ColumnDefinitions="*,12,*,12,*,12,*" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="VFW Post" Classes="fieldLabel" />
+                            <TextBox Text="{Binding SponsorLimitPost}"
+                                     AutomationProperties.AutomationId="SponsorLimitPostBox" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="VFW Auxiliary" Classes="fieldLabel" />
+                            <TextBox Text="{Binding SponsorLimitAuxiliary}"
+                                     AutomationProperties.AutomationId="SponsorLimitAuxiliaryBox" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="Associate" Classes="fieldLabel" />
+                            <TextBox Text="{Binding SponsorLimitAssociate}"
+                                     AutomationProperties.AutomationId="SponsorLimitAssociateBox" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="6">
+                            <TextBlock Text="Social" Classes="fieldLabel" />
+                            <TextBox Text="{Binding SponsorLimitSocial}"
+                                     AutomationProperties.AutomationId="SponsorLimitSocialBox" />
+                        </StackPanel>
+                    </Grid>
+                    <Button Content="Save Social sponsorship limits" Classes="primary" Command="{Binding SaveSettingsCommand}"
+                            HorizontalAlignment="Left" AutomationProperties.AutomationId="SaveSponsorshipButton" />
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card" Margin="0,0,0,12">
+                <StackPanel>
                     <TextBlock Text="Network" FontWeight="SemiBold" Margin="0,0,0,8" />
                     <CheckBox Content="Enable web UI" IsChecked="{Binding WebUiEnabled}" Margin="0,0,0,8"
                               AutomationProperties.AutomationId="WebUiEnabledBox" />
@@ -174,6 +206,16 @@
                     <TextBox Text="{Binding ChangedPassword}" PasswordChar="*" Margin="0,0,0,10" />
                     <Button Content="Update password" Classes="secondary" Command="{Binding ChangePasswordCommand}"
                             HorizontalAlignment="Left" />
+                </StackPanel>
+            </Border>
+
+            <Border Classes="card" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Updates" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <TextBlock Text="Check GitHub releases and install a newer version after you approve it. Membership records stay on this computer."
+                               Classes="pageSubtitle" TextWrapping="Wrap" Margin="0,0,0,10" />
+                    <Button Content="Check for updates" Classes="secondary" Command="{Binding CheckForUpdatesCommand}"
+                            HorizontalAlignment="Left" AutomationProperties.AutomationId="CheckUpdatesButton" />
                 </StackPanel>
             </Border>
 

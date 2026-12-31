@@ -17,6 +17,7 @@ public class MembershipDbContext : DbContext
     public DbSet<DuesRate> DuesRates => Set<DuesRate>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<AppSetting> AppSettings => Set<AppSetting>();
+    public DbSet<SocialSponsorship> SocialSponsorships => Set<SocialSponsorship>();
     public DbSet<ActivityLog> ActivityLogs => Set<ActivityLog>();
     public DbSet<InventoryVendor> InventoryVendors => Set<InventoryVendor>();
     public DbSet<InventoryItem> InventoryItems => Set<InventoryItem>();
@@ -103,6 +104,20 @@ public class MembershipDbContext : DbContext
             entity.HasKey(x => x.Key);
             entity.Property(x => x.Key).HasMaxLength(64);
             entity.Property(x => x.Value).HasMaxLength(256).IsRequired();
+        });
+
+        modelBuilder.Entity<SocialSponsorship>(entity =>
+        {
+            entity.HasIndex(x => new { x.SponsorId, x.Year });
+            entity.HasIndex(x => new { x.SponsorId, x.SocialMemberId, x.Year }).IsUnique();
+            entity.HasOne<Member>()
+                .WithMany()
+                .HasForeignKey(x => x.SponsorId)
+                .OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Member>()
+                .WithMany()
+                .HasForeignKey(x => x.SocialMemberId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<ActivityLog>(entity =>

@@ -1,6 +1,7 @@
 using Avalonia;
 using System;
 using System.Numerics;
+using MembershipManager.Services;
 
 namespace MembershipManager;
 
@@ -13,6 +14,11 @@ internal static class Program
     public static void Main(string[] args)
     {
         _ = NumericsRoot;
+        if (UpdateApply.TryRun(args))
+        {
+            return;
+        }
+
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
 

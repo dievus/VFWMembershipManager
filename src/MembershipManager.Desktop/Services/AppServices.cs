@@ -20,6 +20,7 @@ public sealed class AppServices
         Plugins = new PluginRegistry(databasePath);
         Inventory = new InventoryService(databasePath);
         InventoryFiles = new InventoryFileService(Inventory);
+        Updates = new UpdateService();
         Web = new WebServerHost(this);
     }
 
@@ -36,6 +37,7 @@ public sealed class AppServices
     public PluginRegistry Plugins { get; }
     public InventoryService Inventory { get; }
     public InventoryFileService InventoryFiles { get; }
+    public UpdateService Updates { get; }
     public WebServerHost Web { get; }
 
     private UserAccount? _currentUser;

@@ -251,6 +251,16 @@ public sealed class ImportExportService
 
         db.SaveChanges();
 
+        var sponsorshipRules = SponsorshipRules.FromStored(
+            db.AppSettings.AsNoTracking()
+                .Where(s => s.Key.StartsWith("Sponsorship."))
+                .ToDictionary(s => s.Key, s => s.Value));
+        var usedThisYear = db.SocialSponsorships.AsNoTracking()
+            .Where(row => row.Year == DateTime.Today.Year)
+            .AsEnumerable()
+            .GroupBy(row => row.SponsorId)
+            .ToDictionary(group => group.Key, group => group.Select(row => row.SocialMemberId).Distinct().Count());
+
         foreach (var pending in pendingSponsors)
         {
             if (!existing.TryGetValue(pending.SponsorNumber, out var sponsor) &&
@@ -267,7 +277,28 @@ public sealed class ImportExportService
                 continue;
             }
 
+            var originalSponsorId = pending.Member.SponsorId;
+            if (originalSponsorId == sponsor.Id)
+            {
+                continue;
+            }
+
+            if (!MembershipRules.CanSponsor(sponsor.Type, sponsor.Status, sponsorshipRules))
+            {
+                errors.Add($"Row {pending.RowNumber}: The sponsor must be an active member whose membership type is allowed to sponsor Social members.");
+                continue;
+            }
+
+            var used = usedThisYear.GetValueOrDefault(sponsor.Id);
+            if (!sponsorshipRules.HasSlots(sponsor.Type, used))
+            {
+                errors.Add($"Row {pending.RowNumber}: {sponsor.FullName} has already sponsored the yearly limit of new Social members.");
+                continue;
+            }
+
             pending.Member.SponsorId = sponsor.Id;
+            SponsorshipService.Record(db, sponsor.Id, pending.Member.Id, DateTime.Now);
+            usedThisYear[sponsor.Id] = used + 1;
         }
 
         db.SaveChanges();

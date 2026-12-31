@@ -285,6 +285,52 @@ internal static class WebApi
         }).DisableAntiforgery();
 
         MapInventory(authed, services);
+        authed.MapGet("/updates", async () =>
+        {
+            AppUpdate? update = null;
+            string? error = null;
+            try
+            {
+                update = await services.Updates.CheckAsync();
+            }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+            }
+
+            return Results.Ok(new
+            {
+                currentVersion = services.Updates.CurrentVersion.ToString(),
+                available = update?.IsNewer == true,
+                version = update?.Version.ToString(),
+                notes = update?.Notes,
+                asset = update?.AssetName,
+                error
+            });
+        });
+        authed.MapPost("/updates/install", async (HttpContext http) =>
+        {
+            var user = CurrentUser(http, services);
+            if (user?.IsOfficer != true)
+            {
+                return Results.Json(new { error = "Only an officer can install an update." }, statusCode: StatusCodes.Status403Forbidden);
+            }
+
+            var update = await services.Updates.CheckAsync();
+            if (update is null || !update.IsNewer)
+            {
+                return Results.Ok(new { installed = false, message = "No newer release was found." });
+            }
+
+            await services.Updates.DownloadAndApplyAsync(update);
+            http.Response.OnCompleted(() =>
+            {
+                services.Web.Stop();
+                Environment.Exit(0);
+                return Task.CompletedTask;
+            });
+            return Results.Ok(new { installed = true, message = $"Installing version {update.Version}." });
+        });
         authed.MapGet("/settings", () => Results.Ok(SettingsDto(services)));
         authed.MapPut("/settings/plugins", (PluginSaveRequest request) => Run(() =>
         {
@@ -327,6 +373,13 @@ internal static class WebApi
                 request.ProrationPercent,
                 request.ProrationFixedAmount,
                 types));
+            services.Settings.SetSponsorship(new SponsorshipRules(new Dictionary<MembershipType, int?>
+            {
+                [MembershipType.VfwPost] = SponsorshipRules.ParseLimit(request.SponsorLimitPost),
+                [MembershipType.VfwAuxiliary] = SponsorshipRules.ParseLimit(request.SponsorLimitAuxiliary),
+                [MembershipType.Associate] = SponsorshipRules.ParseLimit(request.SponsorLimitAssociate),
+                [MembershipType.Social] = SponsorshipRules.ParseLimit(request.SponsorLimitSocial)
+            }));
             return Results.Ok(SettingsDto(services));
         }));
         authed.MapPut("/settings/network", (NetworkSaveRequest request, HttpContext http) => Run(() =>
@@ -722,6 +775,7 @@ internal static class WebApi
     {
         var rates = services.Settings.GetRates();
         var proration = services.Settings.GetProration();
+        var sponsorship = services.Settings.GetSponsorship();
         var network = services.Settings.GetNetwork();
         return new
         {
@@ -730,6 +784,10 @@ internal static class WebApi
             auxiliaryRate = rates.GetValueOrDefault(MembershipType.VfwAuxiliary),
             associateRate = rates.GetValueOrDefault(MembershipType.Associate),
             socialRate = rates.GetValueOrDefault(MembershipType.Social),
+            sponsorLimitPost = SponsorshipRules.FormatLimit(sponsorship.LimitFor(MembershipType.VfwPost)),
+            sponsorLimitAuxiliary = SponsorshipRules.FormatLimit(sponsorship.LimitFor(MembershipType.VfwAuxiliary)),
+            sponsorLimitAssociate = SponsorshipRules.FormatLimit(sponsorship.LimitFor(MembershipType.Associate)),
+            sponsorLimitSocial = SponsorshipRules.FormatLimit(sponsorship.LimitFor(MembershipType.Social)),
             prorationEnabled = proration.Enabled,
             cutoffMonth = proration.CutoffMonth,
             cutoffDay = proration.CutoffDay,
@@ -745,6 +803,7 @@ internal static class WebApi
             serverStatus = services.Web.StatusText,
             accessUrls = services.Web.AccessUrls,
             databasePath = services.DatabasePath,
+            version = services.Updates.CurrentVersion.ToString(),
             inventoryEnabled = services.Plugins.IsEnabled(PluginRegistry.InventoryId),
             plugins = services.Plugins.List().Select(plugin => new { plugin.Id, plugin.Name, plugin.NavLabel, plugin.WebPageId, plugin.Enabled })
         };
@@ -942,6 +1001,10 @@ internal static class WebApi
         decimal AuxiliaryRate,
         decimal AssociateRate,
         decimal SocialRate,
+        string? SponsorLimitPost,
+        string? SponsorLimitAuxiliary,
+        string? SponsorLimitAssociate,
+        string? SponsorLimitSocial,
         bool ProrationEnabled,
         int CutoffMonth,
         int CutoffDay,

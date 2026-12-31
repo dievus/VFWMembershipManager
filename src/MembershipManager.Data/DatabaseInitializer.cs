@@ -102,6 +102,7 @@ public static class DatabaseInitializer
         EnsureUserRoleColumn(db);
         EnsureActivityLogTable(db);
         EnsureInventoryTables(db);
+        EnsureSocialSponsorshipTable(db);
         Directory.CreateDirectory(DatabasePaths.ApplicationsDirectory(databasePath));
         Seed(db);
         LapseExpired(db, DateTime.Today);
@@ -249,6 +250,26 @@ public static class DatabaseInitializer
                 CONSTRAINT FK_InventoryOrderLines_InventoryItems_ItemId FOREIGN KEY (ItemId) REFERENCES InventoryItems (Id) ON DELETE RESTRICT
             );
             """);
+    }
+
+    public static void EnsureSocialSponsorshipTable(MembershipDbContext db)
+    {
+        db.Database.ExecuteSqlRaw(
+            """
+            CREATE TABLE IF NOT EXISTS SocialSponsorships (
+                Id INTEGER NOT NULL CONSTRAINT PK_SocialSponsorships PRIMARY KEY AUTOINCREMENT,
+                SponsorId INTEGER NOT NULL,
+                SocialMemberId INTEGER NOT NULL,
+                AssignedAt TEXT NOT NULL,
+                Year INTEGER NOT NULL,
+                CONSTRAINT FK_SocialSponsorships_Members_SponsorId FOREIGN KEY (SponsorId) REFERENCES Members (Id) ON DELETE RESTRICT,
+                CONSTRAINT FK_SocialSponsorships_Members_SocialMemberId FOREIGN KEY (SocialMemberId) REFERENCES Members (Id) ON DELETE CASCADE
+            );
+            """);
+        db.Database.ExecuteSqlRaw(
+            "CREATE INDEX IF NOT EXISTS IX_SocialSponsorships_SponsorId_Year ON SocialSponsorships (SponsorId, Year);");
+        db.Database.ExecuteSqlRaw(
+            "CREATE UNIQUE INDEX IF NOT EXISTS IX_SocialSponsorships_SponsorId_SocialMemberId_Year ON SocialSponsorships (SponsorId, SocialMemberId, Year);");
     }
 
     public static void EnsureUserRoleColumn(MembershipDbContext db)

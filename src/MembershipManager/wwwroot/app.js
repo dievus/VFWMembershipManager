@@ -904,6 +904,14 @@ async function renderSettings(page) {
         ${field("Associate annual dues", "associateRate", settings.associateRate)}
         ${field("Social annual dues", "socialRate", settings.socialRate)}
       </div>
+      <h2>Social sponsorship</h2>
+      <p class="subtitle">Set how many new Social members one person of each membership type may sponsor from January 1 through December 31. Use 0 if that type cannot sponsor. Leave a box blank for no yearly limit. The count starts over on January 1.</p>
+      <div class="grid-4">
+        ${field("VFW Post", "sponsorLimitPost", settings.sponsorLimitPost)}
+        ${field("VFW Auxiliary", "sponsorLimitAuxiliary", settings.sponsorLimitAuxiliary)}
+        ${field("Associate", "sponsorLimitAssociate", settings.sponsorLimitAssociate)}
+        ${field("Social", "sponsorLimitSocial", settings.sponsorLimitSocial)}
+      </div>
       <h2>Proration</h2>
       <label class="check"><input type="checkbox" name="prorationEnabled" ${settings.prorationEnabled ? "checked" : ""} /> Enable proration for payments after the cutoff date</label>
       <div class="grid-4">
@@ -959,6 +967,11 @@ async function renderSettings(page) {
         <div><label>&nbsp;</label><button class="primary" type="submit">Add account</button></div>
       </form>
     </div>
+    <div class="card" id="updateCard" style="margin-bottom:12px">
+      <h2>Updates</h2>
+      <p class="subtitle">Check GitHub releases and install a newer version after you approve it. Membership records stay on this computer. This computer is running version ${escapeHtml(settings.version || "")}.</p>
+      <button class="secondary" id="checkUpdates" type="button">Check for updates</button>
+    </div>
     <form class="card" id="passwordForm">
       <h2>Change your password</h2>
       ${field("Current password", "currentPassword", "", "password")}
@@ -979,6 +992,10 @@ async function renderSettings(page) {
           auxiliaryRate: Number(form.auxiliaryRate.value),
           associateRate: Number(form.associateRate.value),
           socialRate: Number(form.socialRate.value),
+          sponsorLimitPost: form.sponsorLimitPost.value,
+          sponsorLimitAuxiliary: form.sponsorLimitAuxiliary.value,
+          sponsorLimitAssociate: form.sponsorLimitAssociate.value,
+          sponsorLimitSocial: form.sponsorLimitSocial.value,
           prorationEnabled: form.prorationEnabled.checked,
           cutoffMonth: Number(form.cutoffMonth.value),
           cutoffDay: Number(form.cutoffDay.value),
@@ -989,7 +1006,7 @@ async function renderSettings(page) {
         })
       });
       state.officer.postName = form.postName.value;
-      document.getElementById("settingsStatus").textContent = "Post name, dues amounts, and proration saved.";
+      document.getElementById("settingsStatus").textContent = "Post name, dues amounts, proration, and Social sponsorship limits saved.";
     } catch (error) {
       document.getElementById("settingsError").textContent = error.message;
     }
@@ -1045,6 +1062,30 @@ async function renderSettings(page) {
       renderSettings(page);
     } catch (error) {
       document.getElementById("settingsError").textContent = error.message;
+    }
+  };
+  document.getElementById("checkUpdates").onclick = async () => {
+    const status = document.getElementById("settingsStatus");
+    const error = document.getElementById("settingsError");
+    status.textContent = "Checking GitHub releases...";
+    error.textContent = "";
+    try {
+      const update = await api("/api/updates");
+      if (update.error) throw new Error(update.error);
+      if (!update.available) {
+        status.textContent = `Version ${update.currentVersion} is current.`;
+        return;
+      }
+      const install = window.confirm(`Version ${update.version} is available.\n\n${update.notes || ""}\n\nInstall this update now?`);
+      if (!install) {
+        status.textContent = "Update was not installed.";
+        return;
+      }
+      status.textContent = "Downloading the update...";
+      const result = await api("/api/updates/install", { method: "POST", body: "{}" });
+      status.textContent = result.message || "Installing the update.";
+    } catch (updateError) {
+      error.textContent = updateError.message;
     }
   };
   document.getElementById("passwordForm").onsubmit = async event => {

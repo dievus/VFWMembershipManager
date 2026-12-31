@@ -53,6 +53,7 @@ public sealed class MemberService
         using var db = new MembershipDbContext(_databasePath);
         RefreshLapses(db);
         var today = DateTime.Today;
+        var rules = LoadRules(db);
         var members = db.Members
             .AsNoTracking()
             .Include(m => m.Sponsor)
@@ -84,7 +85,7 @@ public sealed class MemberService
             filtered = filtered.Where(m => m.Status == status.Value);
         }
 
-        var rows = filtered.Select(m => ToListItem(m, today)).ToList();
+        var rows = filtered.Select(m => ToListItem(m, today, rules)).ToList();
         if (paid.HasValue)
         {
             rows = rows.Where(r => r.IsPaid == paid.Value).ToList();
@@ -106,15 +107,25 @@ public sealed class MemberService
     public IReadOnlyList<SponsorOption> GetEligibleSponsors(int? excludeMemberId, int? includeSponsorId)
     {
         using var db = new MembershipDbContext(_databasePath);
+        var today = DateTime.Today;
+        var rules = SponsorshipRules.FromStored(
+            db.AppSettings.AsNoTracking()
+                .Where(s => s.Key.StartsWith("Sponsorship."))
+                .ToDictionary(s => s.Key, s => s.Value));
+        var used = db.SocialSponsorships.AsNoTracking()
+            .Where(row => row.Year == today.Year)
+            .AsEnumerable()
+            .GroupBy(row => row.SponsorId)
+            .ToDictionary(group => group.Key, group => group.Select(row => row.SocialMemberId).Distinct().Count());
         var members = db.Members.AsNoTracking().OrderBy(m => m.LastName).ThenBy(m => m.FirstName).ToList();
         return members
             .Where(m =>
                 (excludeMemberId is null || m.Id != excludeMemberId) &&
-                (MembershipRules.CanSponsor(m.Type, m.Status) || m.Id == includeSponsorId))
+                (CanOfferSponsor(m, rules, used) || m.Id == includeSponsorId))
             .Select(m => new SponsorOption
             {
                 Id = m.Id,
-                Label = $"{m.LocalMemberNumber} — {m.FullName} ({MembershipLabels.TypeName(m.Type)}, {MembershipLabels.StatusName(m.Status)})"
+                Label = SponsorLabel(m, rules, used)
             })
             .ToList();
     }
@@ -147,9 +158,10 @@ public sealed class MemberService
             input.SponsorId = null;
         }
 
+        var originalSponsorId = input.Id == 0 ? null : entity.SponsorId;
         if (input.Type == MembershipType.Social)
         {
-            ValidateSponsor(db, entity.Id, input.SponsorId, entity.SponsorId, input.IsGrandfathered);
+            ValidateSponsor(db, entity.Id, input.SponsorId, originalSponsorId, input.IsGrandfathered);
         }
 
         entity.FirstName = input.FirstName.Trim();
@@ -206,6 +218,14 @@ public sealed class MemberService
         }
 
         db.SaveChanges();
+
+        if (entity.Type == MembershipType.Social &&
+            entity.SponsorId is int sponsorId &&
+            originalSponsorId != sponsorId)
+        {
+            SponsorshipService.Record(db, sponsorId, entity.Id, DateTime.Now);
+            db.SaveChanges();
+        }
 
         if (recordOpeningPayment)
         {
@@ -351,10 +371,40 @@ public sealed class MemberService
             ?? throw new InvalidOperationException("The selected sponsor was not found.");
 
         var keepingExisting = originalSponsorId == sponsorId;
-        if (!keepingExisting && !MembershipRules.CanSponsor(sponsor.Type, sponsor.Status))
+        if (keepingExisting)
         {
-            throw new InvalidOperationException("The sponsor must be an active VFW Post, Auxiliary, or Associate member.");
+            return;
         }
+
+        var rules = SponsorshipRules.FromStored(
+            db.AppSettings.AsNoTracking()
+                .Where(s => s.Key.StartsWith("Sponsorship."))
+                .ToDictionary(s => s.Key, s => s.Value));
+        if (!MembershipRules.CanSponsor(sponsor.Type, sponsor.Status, rules))
+        {
+            throw new InvalidOperationException("The sponsor must be an active member whose membership type is allowed to sponsor Social members.");
+        }
+
+        if (!SponsorshipService.CanAcceptNew(db, sponsor, originalSponsorId, DateTime.Today, rules))
+        {
+            throw new InvalidOperationException($"{sponsor.FullName} has already sponsored the yearly limit of new Social members.");
+        }
+    }
+
+    private static bool CanOfferSponsor(Member member, SponsorshipRules rules, IReadOnlyDictionary<int, int> used) =>
+        MembershipRules.CanSponsor(member.Type, member.Status, rules) &&
+        rules.HasSlots(member.Type, used.GetValueOrDefault(member.Id));
+
+    private static string SponsorLabel(Member member, SponsorshipRules rules, IReadOnlyDictionary<int, int> used)
+    {
+        var label = $"{member.LocalMemberNumber} — {member.FullName} ({MembershipLabels.TypeName(member.Type)}, {MembershipLabels.StatusName(member.Status)})";
+        var remaining = rules.Remaining(member.Type, used.GetValueOrDefault(member.Id));
+        if (remaining is null)
+        {
+            return label;
+        }
+
+        return remaining == 1 ? $"{label} — 1 left this year" : $"{label} — {remaining} left this year";
     }
 
     private static string NextMemberNumber(MembershipDbContext db)
@@ -373,7 +423,13 @@ public sealed class MemberService
         return $"M-{max + 1:0000}";
     }
 
-    private static MemberListItem ToListItem(Member member, DateTime today)
+    private static SponsorshipRules LoadRules(MembershipDbContext db) =>
+        SponsorshipRules.FromStored(
+            db.AppSettings.AsNoTracking()
+                .Where(s => s.Key.StartsWith("Sponsorship."))
+                .ToDictionary(s => s.Key, s => s.Value));
+
+    private static MemberListItem ToListItem(Member member, DateTime today, SponsorshipRules rules)
     {
         var paid = MembershipRules.IsPaidThrough(member, today);
         var needsReview = MembershipRules.NeedsSponsorReview(
@@ -381,7 +437,8 @@ public sealed class MemberService
             member.Status,
             member.Sponsor?.Type,
             member.Sponsor?.Status,
-            member.IsGrandfathered);
+            member.IsGrandfathered,
+            rules);
 
         return new MemberListItem
         {

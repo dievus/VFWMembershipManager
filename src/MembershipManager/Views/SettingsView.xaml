@@ -110,6 +110,47 @@
 
             <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
                 <StackPanel>
+                    <TextBlock Text="Social sponsorship" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <TextBlock Text="Set how many new Social members one person of each membership type may sponsor from January 1 through December 31. Use 0 if that type cannot sponsor. Leave a box blank for no yearly limit. The count starts over on January 1."
+                               Style="{StaticResource PageSubtitle}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="VFW Post" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding SponsorLimitPost, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.AutomationId="SponsorLimitPostBox" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="VFW Auxiliary" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding SponsorLimitAuxiliary, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.AutomationId="SponsorLimitAuxiliaryBox" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="4">
+                            <TextBlock Text="Associate" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding SponsorLimitAssociate, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.AutomationId="SponsorLimitAssociateBox" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="6">
+                            <TextBlock Text="Social" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding SponsorLimitSocial, UpdateSourceTrigger=PropertyChanged}"
+                                     AutomationProperties.AutomationId="SponsorLimitSocialBox" />
+                        </StackPanel>
+                    </Grid>
+                    <Button Content="Save Social sponsorship limits" Style="{StaticResource PrimaryButton}" Command="{Binding SaveSettingsCommand}"
+                            HorizontalAlignment="Left" AutomationProperties.AutomationId="SaveSponsorshipButton" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                <StackPanel>
                     <TextBlock Text="Network" FontWeight="SemiBold" Margin="0,0,0,8" />
                     <CheckBox Content="Enable web UI" IsChecked="{Binding WebUiEnabled}" Margin="0,0,0,8"
                               AutomationProperties.AutomationId="WebUiEnabledBox" />
@@ -207,6 +248,16 @@
                     <TextBox Text="{Binding ChangedPassword, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,10" />
                     <Button Content="Update password" Style="{StaticResource SecondaryButton}" Command="{Binding ChangePasswordCommand}"
                             HorizontalAlignment="Left" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Updates" FontWeight="SemiBold" Margin="0,0,0,8" />
+                    <TextBlock Text="Check GitHub releases and install a newer version after you approve it. Membership records stay on this computer."
+                               Style="{StaticResource PageSubtitle}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                    <Button Content="Check for updates" Style="{StaticResource SecondaryButton}" Command="{Binding CheckForUpdatesCommand}"
+                            HorizontalAlignment="Left" AutomationProperties.AutomationId="CheckUpdatesButton" />
                 </StackPanel>
             </Border>
 

@@ -11,6 +11,12 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        if (UpdateApply.TryRun(e.Args))
+        {
+            Shutdown();
+            return;
+        }
+
         base.OnStartup(e);
         DispatcherUnhandledException += (_, args) =>
         {

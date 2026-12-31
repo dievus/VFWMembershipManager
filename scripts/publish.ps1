@@ -3,7 +3,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $windowsProject = Join-Path $root "src\MembershipManager\MembershipManager.csproj"
 $desktopProject = Join-Path $root "src\MembershipManager.Desktop\MembershipManager.Desktop.csproj"
 $publishRoot = Join-Path $root "publish"
-$version = "1.4.2"
+$version = "1.5.0"
 
 function Publish-Project([string]$project, [string]$rid, [string]$output, [bool]$singleFile) {
     if (Test-Path $output) {
@@ -93,6 +93,18 @@ $macIntelOut = Join-Path $publishRoot "osx-x64"
 
 Publish-Project $windowsProject "win-x64" $winOut $true
 Copy-Item (Join-Path $winOut "PostManager.exe") (Join-Path $publishRoot "PostManager.exe") -Force
+$inno = @(
+    "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+    "$env:ProgramFiles\Inno Setup 6\ISCC.exe",
+    "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe"
+) | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $inno) {
+    throw "Inno Setup 6 is required to build VFW-Post-Manager-Setup.exe."
+}
+& $inno (Join-Path $PSScriptRoot "PostManager.iss")
+if ($LASTEXITCODE -ne 0) {
+    throw "The Windows installer build failed."
+}
 
 Publish-Project $desktopProject "linux-x64" $linuxOut $false
 New-DebPackage $linuxOut (Join-Path $publishRoot "vfw-post-manager_${version}_amd64.deb")
@@ -104,5 +116,19 @@ wsl -d Ubuntu-24.04 -- bash -lc "chmod +x '$((wsl -d Ubuntu-24.04 -- wslpath -a 
 Publish-Project $desktopProject "osx-x64" $macIntelOut $false
 New-MacApp $macIntelOut (Join-Path $publishRoot "VFW Post Manager-osx-x64.app")
 wsl -d Ubuntu-24.04 -- bash -lc "chmod +x '$((wsl -d Ubuntu-24.04 -- wslpath -a ((Join-Path $publishRoot 'VFW Post Manager-osx-x64.app\Contents\MacOS\PostManager') -replace '\\','/')).Trim())' && find '$((wsl -d Ubuntu-24.04 -- wslpath -a ((Join-Path $publishRoot 'VFW Post Manager-osx-x64.app\Contents\MacOS') -replace '\\','/')).Trim())' -type f \\( -name '*.dylib' -o -name '*.so' \\) -exec chmod +x {} +"
+
+$publishUnix = (wsl -d Ubuntu-24.04 -- wslpath -a ($publishRoot -replace '\\', '/')).Trim()
+wsl -d Ubuntu-24.04 -- bash -lc "cd '$publishUnix' && rm -f VFW-Post-Manager-osx-arm64.zip VFW-Post-Manager-osx-x64.zip && zip -qr VFW-Post-Manager-osx-arm64.zip 'VFW Post Manager-osx-arm64.app' && zip -qr VFW-Post-Manager-osx-x64.zip 'VFW Post Manager-osx-x64.app'"
+if ($LASTEXITCODE -ne 0) {
+    throw "Could not build the Mac zip packages."
+}
+python (Join-Path $PSScriptRoot "make-mac-dmg.py") (Join-Path $publishRoot "VFW Post Manager-osx-arm64.app") (Join-Path $publishRoot "VFW-Post-Manager-osx-arm64.dmg")
+if ($LASTEXITCODE -ne 0) {
+    throw "Could not build the Apple Silicon Mac disk image."
+}
+python (Join-Path $PSScriptRoot "make-mac-dmg.py") (Join-Path $publishRoot "VFW Post Manager-osx-x64.app") (Join-Path $publishRoot "VFW-Post-Manager-osx-x64.dmg")
+if ($LASTEXITCODE -ne 0) {
+    throw "Could not build the Intel Mac disk image."
+}
 
 Write-Host "Published Windows, Linux, and Mac builds to $publishRoot"

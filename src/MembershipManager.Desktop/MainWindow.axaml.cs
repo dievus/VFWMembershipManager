@@ -21,6 +21,33 @@ public partial class MainWindow : Window
         InitializeComponent();
         _services = services;
         DataContext = new MainViewModel(services);
+        Opened += async (_, _) => await OfferUpdateAsync();
+    }
+
+    private async Task OfferUpdateAsync()
+    {
+        try
+        {
+            var update = await _services.Updates.CheckAsync();
+            if (update?.IsNewer != true)
+            {
+                return;
+            }
+
+            var install = await AppDialogs.ConfirmAsync(
+                update.Prompt + $"{Environment.NewLine}{Environment.NewLine}Install this update now?",
+                "Update available");
+            if (!install)
+            {
+                return;
+            }
+
+            await _services.Updates.DownloadAndApplyAsync(update);
+            (Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
+        }
+        catch
+        {
+        }
     }
 
     private async void SignOut_Click(object? sender, RoutedEventArgs e)

@@ -8,11 +8,23 @@ public class MembershipRulesTests
     [InlineData(MembershipType.VfwPost, MemberStatus.Active, true)]
     [InlineData(MembershipType.VfwAuxiliary, MemberStatus.Active, true)]
     [InlineData(MembershipType.Associate, MemberStatus.Active, true)]
-    [InlineData(MembershipType.Social, MemberStatus.Active, false)]
+    [InlineData(MembershipType.Social, MemberStatus.Active, true)]
     [InlineData(MembershipType.Associate, MemberStatus.Lapsed, false)]
-    public void CanSponsor_RequiresActiveNonSocialMember(MembershipType type, MemberStatus status, bool expected)
+    public void CanSponsor_RequiresActiveMemberWhenTypeIsAllowed(MembershipType type, MemberStatus status, bool expected)
     {
         Assert.Equal(expected, MembershipRules.CanSponsor(type, status));
+    }
+
+    [Fact]
+    public void CanSponsor_BlocksTypeWhenYearlyLimitIsZero()
+    {
+        var rules = new SponsorshipRules(new Dictionary<MembershipType, int?>
+        {
+            [MembershipType.Social] = 0
+        });
+
+        Assert.False(MembershipRules.CanSponsor(MembershipType.Social, MemberStatus.Active, rules));
+        Assert.True(MembershipRules.CanSponsor(MembershipType.VfwPost, MemberStatus.Active, rules));
     }
 
     [Fact]
@@ -38,6 +50,16 @@ public class MembershipRulesTests
             MembershipType.Social,
             MemberStatus.Active,
             MembershipType.Associate,
+            MemberStatus.Active));
+    }
+
+    [Fact]
+    public void SocialMember_WithActiveSocialSponsor_DoesNotNeedReview()
+    {
+        Assert.False(MembershipRules.NeedsSponsorReview(
+            MembershipType.Social,
+            MemberStatus.Active,
+            MembershipType.Social,
             MemberStatus.Active));
     }
 

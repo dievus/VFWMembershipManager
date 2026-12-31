@@ -20,15 +20,16 @@ public static class MembershipRules
     public static bool IsVeteranType(MembershipType type) =>
         type is MembershipType.VfwPost or MembershipType.Associate;
 
-    public static bool CanSponsor(MembershipType type, MemberStatus status) =>
-        status == MemberStatus.Active && type != MembershipType.Social;
+    public static bool CanSponsor(MembershipType type, MemberStatus status, SponsorshipRules? rules = null) =>
+        status == MemberStatus.Active && (rules ?? SponsorshipRules.Defaults).Allows(type);
 
     public static bool NeedsSponsorReview(
         MembershipType memberType,
         MemberStatus memberStatus,
         MembershipType? sponsorType,
         MemberStatus? sponsorStatus,
-        bool isGrandfathered = false)
+        bool isGrandfathered = false,
+        SponsorshipRules? rules = null)
     {
         if (memberType != MembershipType.Social || memberStatus != MemberStatus.Active || isGrandfathered)
         {
@@ -40,7 +41,7 @@ public static class MembershipRules
             return true;
         }
 
-        return !CanSponsor(sponsorType.Value, sponsorStatus.Value);
+        return !CanSponsor(sponsorType.Value, sponsorStatus.Value, rules);
     }
 
     public static bool ShouldLapse(MemberStatus status, DateTime periodEnd, DateTime today, bool isLifeMember = false) =>

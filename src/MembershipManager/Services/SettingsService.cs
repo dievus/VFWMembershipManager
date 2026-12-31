@@ -119,6 +119,17 @@ public sealed class SettingsService
         ActivityLogService.Record(_databasePath, "Updated settings", "Updated the proration rules.");
     }
 
+    public SponsorshipRules GetSponsorship()
+    {
+        return new SponsorshipService(_databasePath).GetRules();
+    }
+
+    public void SetSponsorship(SponsorshipRules rules)
+    {
+        new SponsorshipService(_databasePath).SetRules(rules);
+        ActivityLogService.Record(_databasePath, "Updated settings", "Updated the Social sponsorship limits.");
+    }
+
     public NetworkSettings GetNetwork()
     {
         using var db = new MembershipDbContext(_databasePath);

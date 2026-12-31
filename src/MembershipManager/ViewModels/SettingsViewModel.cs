@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MembershipManager.Data;
@@ -52,6 +53,10 @@ public partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private string auxiliaryRate = "0.00";
     [ObservableProperty] private string associateRate = "0.00";
     [ObservableProperty] private string socialRate = "0.00";
+    [ObservableProperty] private string sponsorLimitPost = string.Empty;
+    [ObservableProperty] private string sponsorLimitAuxiliary = string.Empty;
+    [ObservableProperty] private string sponsorLimitAssociate = string.Empty;
+    [ObservableProperty] private string sponsorLimitSocial = string.Empty;
     [ObservableProperty] private bool prorationEnabled = true;
     [ObservableProperty] private OptionItem<int> selectedCutoffMonth = null!;
     [ObservableProperty] private string cutoffDay = "30";
@@ -100,6 +105,11 @@ public partial class SettingsViewModel : ObservableObject
         ProrateAuxiliary = proration.Types.Contains(MembershipType.VfwAuxiliary);
         ProrateAssociate = proration.Types.Contains(MembershipType.Associate);
         ProrateSocial = proration.Types.Contains(MembershipType.Social);
+        var sponsorship = _services.Settings.GetSponsorship();
+        SponsorLimitPost = SponsorshipRules.FormatLimit(sponsorship.LimitFor(MembershipType.VfwPost));
+        SponsorLimitAuxiliary = SponsorshipRules.FormatLimit(sponsorship.LimitFor(MembershipType.VfwAuxiliary));
+        SponsorLimitAssociate = SponsorshipRules.FormatLimit(sponsorship.LimitFor(MembershipType.Associate));
+        SponsorLimitSocial = SponsorshipRules.FormatLimit(sponsorship.LimitFor(MembershipType.Social));
         Officers = new ObservableCollection<UserAccount>(_services.Auth.ListUsers());
         var network = _services.Settings.GetNetwork();
         WebUiEnabled = network.WebUiEnabled;
@@ -125,8 +135,9 @@ public partial class SettingsViewModel : ObservableObject
                 [MembershipType.Social] = ParseRate(SocialRate, "Social")
             });
             _services.Settings.SetProration(ReadProration());
+            _services.Settings.SetSponsorship(ReadSponsorship());
             _onSaved();
-            StatusMessage = "Post name, dues amounts, and proration saved.";
+            StatusMessage = "Post name, dues amounts, proration, and Social sponsorship limits saved.";
         }
         catch (Exception ex)
         {
@@ -169,6 +180,41 @@ public partial class SettingsViewModel : ObservableObject
         catch (Exception ex)
         {
             RefreshWebStatus();
+            ErrorMessage = ex.Message;
+        }
+    }
+
+    [RelayCommand]
+    private async Task CheckForUpdatesAsync()
+    {
+        ErrorMessage = string.Empty;
+        StatusMessage = "Checking GitHub releases...";
+        try
+        {
+            var update = await _services.Updates.CheckAsync();
+            if (update is null || !update.IsNewer)
+            {
+                StatusMessage = $"Version {_services.Updates.CurrentVersion} is current.";
+                return;
+            }
+
+            var answer = MessageBox.Show(
+                update.Prompt + $"{Environment.NewLine}{Environment.NewLine}Install this update now?",
+                "Update available",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Information);
+            if (answer != MessageBoxResult.Yes)
+            {
+                StatusMessage = "Update was not installed.";
+                return;
+            }
+
+            StatusMessage = "Downloading the update...";
+            await _services.Updates.DownloadAndApplyAsync(update);
+            Application.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
             ErrorMessage = ex.Message;
         }
     }
@@ -254,6 +300,14 @@ public partial class SettingsViewModel : ObservableObject
             ErrorMessage = ex.Message;
         }
     }
+
+    private SponsorshipRules ReadSponsorship() => new(new Dictionary<MembershipType, int?>
+    {
+        [MembershipType.VfwPost] = SponsorshipRules.ParseLimit(SponsorLimitPost),
+        [MembershipType.VfwAuxiliary] = SponsorshipRules.ParseLimit(SponsorLimitAuxiliary),
+        [MembershipType.Associate] = SponsorshipRules.ParseLimit(SponsorLimitAssociate),
+        [MembershipType.Social] = SponsorshipRules.ParseLimit(SponsorLimitSocial)
+    });
 
     private ProrationRules ReadProration()
     {

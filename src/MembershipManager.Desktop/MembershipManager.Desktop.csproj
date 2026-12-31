@@ -13,6 +13,7 @@
     <Compile Include="..\MembershipManager\Services\NetworkSettings.cs" Link="Services\NetworkSettings.cs" />
     <Compile Include="..\MembershipManager\Services\ActivityLogService.cs" Link="Services\ActivityLogService.cs" />
     <Compile Include="..\MembershipManager\Services\InventoryFileService.cs" Link="Services\InventoryFileService.cs" />
+    <Compile Include="..\MembershipManager\Services\UpdateService.cs" Link="Services\UpdateService.cs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -42,9 +43,9 @@
     <Product>VFW Post Manager</Product>
     <AssemblyName>PostManager</AssemblyName>
     <RootNamespace>MembershipManager</RootNamespace>
-    <Version>1.4.2</Version>
-    <FileVersion>1.4.2</FileVersion>
-    <InformationalVersion>1.4.2</InformationalVersion>
+    <Version>1.5.0</Version>
+    <FileVersion>1.5.0</FileVersion>
+    <InformationalVersion>1.5.0</InformationalVersion>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
     <UseAppHost>true</UseAppHost>
   </PropertyGroup>
