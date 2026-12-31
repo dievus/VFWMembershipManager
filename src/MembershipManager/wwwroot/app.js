@@ -155,6 +155,7 @@ function render() {
         ${officer ? navButton("settings", "Settings") : ""}
         <div class="spacer"></div>
         <button id="signOut">Sign out</button>
+        <div class="nav-version">Version ${escapeHtml(state.officer.version || "")}</div>
       </aside>
       <button type="button" class="nav-backdrop" id="navBackdrop" aria-label="Close menu"></button>
       <main class="main" id="page"></main>
@@ -1275,7 +1276,10 @@ function renderKiosk() {
           <h1>${escapeHtml(state.officer.postName)}</h1>
           <p class="subtitle">${escapeHtml(state.officer.displayName)}</p>
         </div>
-        <button class="secondary" id="kioskSignOut">Sign out</button>
+        <div class="kiosk-signout">
+          <button class="secondary" id="kioskSignOut">Sign out</button>
+          <div class="nav-version">Version ${escapeHtml(state.officer.version || "")}</div>
+        </div>
       </header>
       <div id="kioskBody"></div>
     </div>`;

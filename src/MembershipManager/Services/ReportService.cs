@@ -189,10 +189,7 @@ public sealed class ReportService
         return filtered.ToList();
     }
 
-    private static string TypeLabel(Member member) =>
-        member.IsLifeMember
-            ? $"{MembershipLabels.TypeName(member.Type)} · Life"
-            : MembershipLabels.TypeName(member.Type);
+    private static string TypeLabel(Member member) => MembershipLabels.TypeName(member.Type);
 
     private static ReportTable Roster(List<Member> members, DateTime today) => new()
     {
@@ -207,7 +204,7 @@ public sealed class ReportService
             TypeLabel(m),
             MembershipLabels.StatusName(m.Status),
             m.IsLifeMember ? "Life" : MembershipRules.IsPaidThrough(m, today) ? "Paid" : "Unpaid",
-            m.IsLifeMember ? "Life" : m.PeriodEnd.ToString("yyyy-MM-dd"),
+            m.IsLifeMember ? "—" : m.PeriodEnd.ToString("yyyy-MM-dd"),
             m.Phone ?? "",
             m.Email ?? ""
         }).ToList()
@@ -245,7 +242,7 @@ public sealed class ReportService
                 m.LastName,
                 TypeLabel(m),
                 MembershipLabels.StatusName(m.Status),
-                m.IsLifeMember ? "Life" : m.PeriodEnd.ToString("yyyy-MM-dd"),
+                m.IsLifeMember ? "—" : m.PeriodEnd.ToString("yyyy-MM-dd"),
                 m.Phone ?? "",
                 m.Email ?? ""
             }).ToList()
@@ -265,7 +262,7 @@ public sealed class ReportService
                 m.LastName,
                 TypeLabel(m),
                 MembershipLabels.StatusName(m.Status),
-                m.IsLifeMember ? "Life" : m.PeriodEnd.ToString("yyyy-MM-dd"),
+                m.IsLifeMember ? "—" : m.PeriodEnd.ToString("yyyy-MM-dd"),
                 m.Phone ?? "",
                 m.Email ?? ""
             }).ToList()

@@ -607,7 +607,8 @@ internal static class WebApi
         canManageInventory = user.CanManageInventory && services.Plugins.IsEnabled(PluginRegistry.InventoryId),
         inventoryEnabled = services.Plugins.IsEnabled(PluginRegistry.InventoryId),
         plugins = services.Plugins.ListFor(user).Select(plugin => new { plugin.Id, plugin.Name, plugin.NavLabel, plugin.WebPageId, plugin.Enabled }),
-        postName = services.Settings.GetPostName()
+        postName = services.Settings.GetPostName(),
+        version = services.Updates.CurrentVersion.ToString(3)
     };
 
     private static object OfficerAccountDto(UserAccount user) => new

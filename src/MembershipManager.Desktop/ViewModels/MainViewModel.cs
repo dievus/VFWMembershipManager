@@ -35,6 +35,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string section = "Dashboard";
     [ObservableProperty] private string postName = string.Empty;
     [ObservableProperty] private string officerName = string.Empty;
+    public string VersionLabel { get; } = "Version " + UpdateCatalog.CurrentVersion.ToString(3);
     public ObservableCollection<PluginNavItem> PluginNavItems { get; } = new();
 
     public bool ShowMembershipNav => _services.CurrentUser?.IsOfficer == true;

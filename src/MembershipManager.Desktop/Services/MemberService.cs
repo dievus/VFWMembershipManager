@@ -455,14 +455,12 @@ public sealed class MemberService
             FirstName = member.FirstName,
             LastName = member.LastName,
             FullName = member.FullName,
-            TypeName = member.IsLifeMember
-                ? $"{MembershipLabels.TypeName(member.Type)} · Life"
-                : MembershipLabels.TypeName(member.Type),
+            TypeName = MembershipLabels.TypeName(member.Type),
             MembershipTypeName = MembershipLabels.TypeName(member.Type),
             StatusName = MembershipLabels.StatusName(member.Status),
             PaidLabel = member.IsLifeMember ? "Life" : paid ? "Paid" : "Unpaid",
             PeriodLabel = member.IsLifeMember
-                ? "Life"
+                ? "—"
                 : $"{member.PeriodStart:MMM d, yyyy} – {member.PeriodEnd:MMM d, yyyy}",
             PeriodEndLabel = member.IsLifeMember ? "Life" : member.PeriodEnd.ToString("MMM d, yyyy"),
             PeriodStart = member.PeriodStart,

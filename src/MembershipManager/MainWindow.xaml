@@ -21,6 +21,8 @@
                 <StackPanel DockPanel.Dock="Bottom" Margin="8,8,8,16">
                     <Button Content="Sign out" Style="{StaticResource NavButton}" Click="SignOut_Click"
                             AutomationProperties.AutomationId="SignOutButton" />
+                    <TextBlock Text="{Binding VersionLabel}" Foreground="#D7E2F0" FontSize="12"
+                               Margin="16,4,16,0" AutomationProperties.AutomationId="AppVersionLabel" />
                 </StackPanel>
                 <StackPanel>
                     <Button Content="Dashboard" Style="{StaticResource NavButton}" Command="{Binding ShowDashboardCommand}"
