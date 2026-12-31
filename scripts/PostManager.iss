@@ -1,5 +1,5 @@
 #define MyAppName "VFW Post Manager"
-#define MyAppVersion "1.5.5"
+#define MyAppVersion "1.5.6"
 #define MyAppPublisher "VFW Post 2480"
 #define MyAppExeName "PostManager.exe"
 

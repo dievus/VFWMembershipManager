@@ -136,13 +136,11 @@ function render() {
       <header class="topbar">
         <button type="button" class="menu-btn" id="menuBtn" aria-label="Open menu">Menu</button>
         <div>
-          <div class="brand">VFW POST</div>
           <div class="topbar-post">${escapeHtml(state.officer.postName)}</div>
         </div>
       </header>
       <aside class="nav" id="nav">
         <div class="nav-head">
-          <div class="brand">VFW POST</div>
           <div class="post">${escapeHtml(state.officer.postName)}</div>
           <div class="officer">${escapeHtml(state.officer.displayName)}</div>
         </div>
@@ -1272,7 +1270,6 @@ function renderKiosk() {
     <div class="kiosk">
       <header class="kiosk-top">
         <div>
-          <div class="brand">VFW POST</div>
           <h1>${escapeHtml(state.officer.postName)}</h1>
           <p class="subtitle">${escapeHtml(state.officer.displayName)}</p>
         </div>
